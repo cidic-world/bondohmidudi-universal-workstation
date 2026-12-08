@@ -3616,30 +3616,31 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     section.dataset.symSection = "collab";
     section.id = "collab-section";
     section.innerHTML = `
-      <div class="panel-title">🤝 Real-time Collaboration</div>
-      <p class="field-note">Share your notebook live with another user via WebRTC (PeerJS). One person hosts, the other joins with the same Room ID.</p>
+      <div class="panel-title">🤝 Live Project Collaboration</div>
+      <p class="field-note">Work together in one Symbolic Engine session. Notebook cells sync live, and completed symbolic calculations are shared with both users.</p>
 
       <div class="grid-2">
-        <input type="text" id="collab-room" placeholder="Room ID (any text)" value="earl-demo">
+        <input type="text" id="collab-room" placeholder="Project name (e.g. Algebra project)" value="My shared project">
         <select id="collab-role">
-          <option value="host">Host (create session)</option>
-          <option value="guest">Guest (join session)</option>
+          <option value="host">Create project room</option>
+          <option value="guest">Join existing room</option>
         </select>
       </div>
+      <label id="collab-peer-label">Room code (generated when you create the room)</label>
       <div class="grid-2">
-        <button id="collab-start" class="small">🔌 Start</button>
-        <button id="collab-stop" class="small ghost" disabled>🛑 Stop</button>
+        <input type="text" id="collab-peerid" placeholder="Room code appears here — guests paste it here" autocomplete="off">
+        <button id="collab-copy" class="small ghost">📋 Copy code</button>
+      </div>
+      <div class="grid-2">
+        <button id="collab-start" class="small">🔌 Start collaboration</button>
+        <button id="collab-stop" class="small ghost" disabled>🛑 Leave room</button>
       </div>
       <div class="result-box" id="collab-status" style="font-size:.85rem;">Not connected</div>
-      <div class="field-note">
-        <strong>How it works:</strong> Host generates an ID via PeerJS's free signaling server.
-        Share the full <code>Peer ID</code> below with the guest. Guest pastes it and connects.
-        All notebook actions then sync live between the two browsers.
-      </div>
-      <div class="grid-2">
-        <input type="text" id="collab-peerid" placeholder="Peer ID to copy / paste" readonly>
-        <button id="collab-copy" class="small ghost">📋 Copy Peer ID</button>
-      </div>
+      <div class="field-note">The host creates a unique room code and shares it with the other user. The guest selects “Join existing room”, pastes that code, and connects. Use HTTPS and allow the browser to connect to PeerJS.</div>
+      <h4>Shared calculation activity</h4>
+      <div class="field-note">Completed Solve, Differentiate, Integrate, Simplify and Evaluate results appear here for everyone in the room.</div>
+      <div class="sym-steps" id="collab-activity" aria-live="polite">No shared calculations yet.</div>
+      <h4>Connection activity</h4>
       <div class="sym-steps" id="collab-log"></div>
     `;
     panel.appendChild(section);
@@ -3664,10 +3665,27 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     document.getElementById("collab-start").addEventListener("click", startCollab);
     document.getElementById("collab-stop").addEventListener("click", stopCollab);
     document.getElementById("collab-copy").addEventListener("click", () => {
-      const v = document.getElementById("collab-peerid").value;
-      if (!v) return toastMsg("No Peer ID yet");
-      navigator.clipboard.writeText(v).then(() => toastMsg("Peer ID copied"));
+      const v = document.getElementById("collab-peerid").value.trim();
+      if (!v) return toastMsg("No room code yet");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(v).then(() => toastMsg("Room code copied"));
+      } else {
+        document.getElementById("collab-peerid").select();
+        toastMsg("Select and copy the room code");
+      }
     });
+    document.getElementById("collab-role").addEventListener("change", e => {
+      const label = document.getElementById("collab-peer-label");
+      const field = document.getElementById("collab-peerid");
+      if (e.target.value === "host") {
+        label.textContent = "Room code (generated when you create the room)";
+        field.placeholder = "Room code appears here";
+      } else {
+        label.textContent = "Paste the room code from the host";
+        field.placeholder = "Paste the host's room code";
+      }
+    });
+    hookSymbolicCalculationSharing();
   }
 
   function collabLog(msg) {
@@ -3675,6 +3693,69 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     if (!el) return;
     el.textContent = (el.textContent ? el.textContent + "\n" : "") + `• ${msg}`;
     el.scrollTop = el.scrollHeight;
+  }
+
+  // Share completed calculations from the five core symbolic tools.
+  const symbolicCalculationTools = {
+    "sym-solve-btn": { mode: "Solve", input: "sym-solve-input", variable: "sym-solve-var", result: "sym-solve-result" },
+    "sym-diff-btn": { mode: "Differentiate", input: "sym-diff-input", variable: "sym-diff-var", result: "sym-diff-result" },
+    "sym-int-btn": { mode: "Integrate", input: "sym-int-input", variable: "sym-int-var", result: "sym-int-result" },
+    "sym-simp-btn": { mode: "Simplify", input: "sym-simp-input", result: "sym-simp-result" },
+    "sym-eval-btn": { mode: "Evaluate", input: "sym-eval-input", result: "sym-eval-result" }
+  };
+
+  function showSharedCalculation(item) {
+    const feed = document.getElementById("collab-activity");
+    if (!feed || !item) return;
+    if (feed.textContent.trim() === "No shared calculations yet.") feed.textContent = "";
+    const card = document.createElement("div");
+    card.style.cssText = "padding:8px 0;border-bottom:1px solid var(--border-color);";
+    const heading = document.createElement("strong");
+    heading.textContent = item.mode + " · " + (item.by || "Collaborator");
+    const expression = document.createElement("div");
+    expression.textContent = "Expression: " + (item.expression || "—");
+    const result = document.createElement("div");
+    result.textContent = "Result: " + (item.result || "Calculation submitted");
+    const stamp = document.createElement("div");
+    stamp.className = "field-note";
+    stamp.textContent = new Date(item.at || Date.now()).toLocaleTimeString();
+    card.append(heading, expression, result, stamp);
+    feed.prepend(card);
+    while (feed.children.length > 30) feed.lastElementChild.remove();
+  }
+
+  function shareSymbolicCalculation(buttonId) {
+    const config = symbolicCalculationTools[buttonId];
+    if (!config) return;
+    const input = document.getElementById(config.input);
+    const result = document.getElementById(config.result);
+    const expression = input ? input.value.trim() : "";
+    if (!expression) return;
+    const item = {
+      mode: config.mode,
+      expression,
+      variable: config.variable ? (document.getElementById(config.variable)?.value || "x") : "",
+      result: result ? result.innerText.trim() : "",
+      by: collab.isHost ? "Host" : "Guest",
+      at: Date.now()
+    };
+    showSharedCalculation(item);
+    if (collab.enabled && collab.conn && collab.conn.open) {
+      try { collab.conn.send({ type: "shared-calculation", calculation: item }); }
+      catch (e) { collabLog("Could not share calculation: " + e.message); }
+    }
+  }
+
+  function hookSymbolicCalculationSharing() {
+    Object.keys(symbolicCalculationTools).forEach(buttonId => {
+      const button = document.getElementById(buttonId);
+      if (!button || button.dataset.collabHooked) return;
+      button.dataset.collabHooked = "1";
+      button.addEventListener("click", () => {
+        // Wait for the existing symbolic engine handler to finish computing.
+        setTimeout(() => shareSymbolicCalculation(buttonId), 450);
+      });
+    });
   }
 
   async function startCollab() {
@@ -3693,8 +3774,9 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
 
     try {
       if (collab.isHost) {
-        // Host: create a peer with a deterministic ID based on room
-        const peerId = "earl-" + room.replace(/[^a-z0-9-]/gi, "").toLowerCase() + "-" + Math.floor(Math.random() * 1000);
+        // Host: create a unique PeerJS ID; this is the shareable room code.
+        const slug = room.replace(/[^a-z0-9-]/gi, "").toLowerCase().slice(0, 20) || "project";
+        const peerId = "earl-" + slug + "-" + Math.random().toString(36).slice(2, 8);
         collab.peer = new Peer(peerId, { debug: 1 });
         collab.peer.on("open", id => {
           document.getElementById("collab-peerid").value = id;
@@ -3717,11 +3799,11 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
           document.getElementById("collab-start").disabled = false;
         });
       } else {
-        // Guest: connect to a given ID
+        // Guest: join using the room code supplied by the host.
         const targetId = document.getElementById("collab-peerid").value.trim();
         if (!targetId) {
           document.getElementById("collab-start").disabled = false;
-          return toastMsg("Enter Host Peer ID first");
+          return toastMsg("Paste the room code shared by the host");
         }
         collab.peer = new Peer({ debug: 1 });
         collab.peer.on("open", () => {
@@ -3807,6 +3889,9 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     } else if (data.type === "cell-update") {
       applyRemoteCellUpdate(data.cell);
       collabLog("Cell #" + data.cell.idx + " updated");
+    } else if (data.type === "shared-calculation") {
+      showSharedCalculation(data.calculation);
+      collabLog("Shared " + (data.calculation?.mode || "calculation") + " received");
     } else if (data.type === "request-state" && collab.isHost) {
       sendNotebookState();
     }
