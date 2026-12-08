@@ -4,6 +4,13 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-08",
   "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zerash-workstation-payments",
+      "database_id": "3e9638c8-f5d6-4e1c-adef-8aaa26a49f58"
+    }
+  ],
   "vars": {
     "DARAJA_ENV": "sandbox",
     "FIREBASE_PROJECT_ID": "zerash-universal-workstation",
