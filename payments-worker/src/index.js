@@ -182,7 +182,10 @@ async function handleCallback(request, env, token) {
   ).bind(callback.CheckoutRequestID, callback.MerchantRequestID).first();
 
   if (!attempt) return json({ error: "Payment attempt not found." }, 404);
-  if (attempt.status === "paid" || attempt.status === "failed") return json({ received: true, duplicate: true });
+  if (attempt.status === "failed") return json({ received: true, duplicate: true });
+  if (attempt.status !== "awaiting_confirmation" && attempt.status !== "paid") {
+    return json({ error: "Payment attempt is not ready for callback processing." }, 409);
+  }
 
   const resultCode = Number(callback.ResultCode);
   const description = String(callback.ResultDesc || "").slice(0, 250);
