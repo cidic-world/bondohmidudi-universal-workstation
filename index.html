@@ -338,6 +338,82 @@ table.amt tr.hidden-row { display:none; }
   .formula-rail.left { order: 1; }
 }
 @media (max-width:420px){ .grid-2,.grid-3 { grid-template-columns:1fr; } }
+
+/* Responsive workstation layout */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+.workstation-layout {
+  width: 100%;
+  grid-template-columns: minmax(190px, 1fr) minmax(0, 520px) minmax(190px, 1fr);
+}
+.container, .center-column, .module-panel { min-width: 0; }
+input, select, textarea, button { max-width: 100%; }
+textarea { min-width: 0; }
+canvas { max-width: 100%; }
+.amort-scroll { max-width: 100%; overflow-x: auto; }
+table.amt { min-width: 420px; }
+.inline-inputs, .history-controls, .amort-toolbar, .top-actions, .sym-tabs {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  body { padding: 14px; }
+  .workstation-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .center-column { order: 1; }
+  .formula-rail.left { order: 2; }
+  .formula-rail.right { order: 3; }
+  .formula-rail { position: static; max-height: none; min-width: 0; }
+  .formula-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    max-height: 260px;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 760px) {
+  body { padding: 10px; }
+  .workstation-layout { gap: 10px; }
+  .container { padding: 16px; border-radius: 13px; }
+  .formula-rail { display: none; }
+  .header-row { align-items: flex-start; }
+  .header-row h2 { font-size: 1.2rem; }
+  .top-actions { width: 100%; gap: 6px; }
+  .top-actions button { flex: 1 1 42px; min-height: 40px; padding: 8px; }
+  .module-selector { margin-top: 12px; }
+  .module-selector select { min-height: 44px; }
+  input, select, textarea { font-size: 16px; }
+  button { min-height: 42px; }
+  .grid-2, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inline-inputs { flex-wrap: wrap; }
+  .inline-inputs > * { min-width: 0; flex: 1 1 140px; }
+  .history-header { align-items: flex-start; }
+  .history-controls { width: 100%; }
+  .history-controls input { width: 100%; flex: 1 1 100%; min-width: 0; }
+  .history-controls button { flex: 1 1 auto; }
+  .amort-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pagination { flex-wrap: wrap; }
+  .toast-container { left: 10px; right: 10px; top: 10px; }
+  .toast { max-width: none; }
+}
+@media (max-width: 520px) {
+  .container { padding: 13px; }
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .amort-summary { grid-template-columns: minmax(0, 1fr); }
+  .header-row { gap: 10px; }
+  .top-actions button { flex: 1 1 40px; }
+  .sym-tab { min-width: 0; flex: 1 1 30%; }
+  .sym-examples button { flex: 1 1 auto; }
+  .result-box, .katex-output { overflow-wrap: anywhere; }
+  .ai-compose { flex-direction: column; }
+  #zerash-ai-assistant .ai-compose { flex-direction: column; }
+  #zerash-ai-assistant .ai-send { width: 100%; }
+}
+@media (max-width: 360px) {
+  body { padding: 6px; }
+  .container { padding: 10px; }
+  .top-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .top-actions button { width: 100%; min-width: 0; }
+}
+
 </style>
 </head>
 <body>
