@@ -24,19 +24,9 @@ cd path\to\bondohmidudi-universal-workstation\payments-worker
 npx wrangler d1 create zerash-workstation-payments
 ```
 
-Copy the database ID returned by Wrangler. In `wrangler.jsonc`, add the binding below inside the top-level JSON object, replacing the placeholder with the actual ID:
+Copy the database ID returned by Wrangler. The D1 binding is already configured in `wrangler.jsonc` using the database ID supplied for this project. It exposes the database to the Worker as `env.DB`.
 
-```json
-"d1_databases": [
-  {
-    "binding": "DB",
-    "database_name": "zerash-workstation-payments",
-    "database_id": "PASTE_THE_REAL_D1_DATABASE_ID"
-  }
-]
-```
-
-Then create the tables:
+Create the tables in the remote D1 database:
 
 ```powershell
 npx wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql
