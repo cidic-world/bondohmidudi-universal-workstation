@@ -7,17 +7,61 @@
   const host = document.createElement("section");
   host.id = "zerash-ai-assistant";
   host.setAttribute("aria-label", "AI Calculation Assistant");
-  host.innerHTML = '<div class="ai-head"><div class="ai-brand"><div class="ai-mark" aria-hidden="true">✦</div><div><h3>Zerash AI Calculation Assistant</h3><div class="ai-sub">Describe a calculation in everyday language</div></div></div><span class="ai-state" id="zai-status">INTERFACE PREVIEW</span></div><div class="ai-prompts"><button type="button" class="ai-prompt" data-prompt="18% of 2450">18% of 2,450</button><button type="button" class="ai-prompt" data-prompt="12 * 8">Rectangle area example</button><button type="button" class="ai-prompt" data-prompt="10000 * (1 + 0.05)^3">Compound growth example</button></div><div class="ai-chat" id="zai-chat" aria-live="polite"><div class="ai-message assistant">Hello! Describe a calculation or choose an example. The secure AI service will be connected in the next development step.</div></div><div class="ai-compose"><textarea id="zai-input" rows="2" maxlength="1200" placeholder="E.g. Calculate 15% of 8,400 and explain the steps..." aria-label="Describe your calculation"></textarea><button type="button" class="ai-send" id="zai-send">Ask AI ↗</button></div><div class="ai-foot">Interface preview: local arithmetic examples work where supported. Conversational AI is not connected yet.</div>';
+  host.innerHTML = '<div class="ai-head"><div class="ai-brand"><div class="ai-mark" aria-hidden="true">✦</div><div><h3>Zerash AI Calculation Assistant</h3><div class="ai-sub">Describe a calculation in everyday language</div></div></div><span class="ai-state" id="zai-status">AI READY WHEN CONFIGURED</span></div><div class="ai-prompts"><button type="button" class="ai-prompt" data-prompt="0.18 * 2450">18% of 2,450</button><button type="button" class="ai-prompt" data-prompt="12 * 8">Rectangle area example</button><button type="button" class="ai-prompt" data-prompt="10000 * (1 + 0.05)^3">Compound growth example</button></div><div class="ai-chat" id="zai-chat" aria-live="polite"><div class="ai-message assistant">Hello! Describe a calculation or choose an example. The secure AI service will be connected in the next development step.</div></div><div class="ai-compose"><textarea id="zai-input" rows="2" maxlength="1200" placeholder="E.g. Calculate 15% of 8,400 and explain the steps..." aria-label="Describe your calculation"></textarea><button type="button" class="ai-send" id="zai-send">Ask AI ↗</button></div><div class="ai-foot">AI requests are sent to the secure server endpoint configured in this file. Your provider API key is never stored in this browser.</div>';
   const selector = document.querySelector(".module-selector");
   const center = document.querySelector(".center-column");
   if (selector && center) center.insertBefore(host, selector.nextSibling); else document.body.insertBefore(host, document.body.firstChild);
   const chat = document.getElementById("zai-chat"), input = document.getElementById("zai-input"), status = document.getElementById("zai-status");
   function reply(text, kind) { const el = document.createElement("div"); el.className = "ai-message " + kind; el.textContent = text; chat.appendChild(el); chat.scrollTop = chat.scrollHeight; }
-  function submit(text) { const q = text.trim(); if (!q) return; reply(q, "user"); input.value = "";
-    if (/^[0-9\s()+\-*/%.^]+$/.test(q) && window.math && typeof window.math.evaluate === "function") {
-      try { const result = window.math.evaluate(q); if (typeof result === "number" && Number.isFinite(result)) { reply("Local calculation result: " + result + "\n\nThe conversational AI backend will be connected next.", "assistant"); status.textContent = "LOCAL MATH"; return; } } catch (e) {}
+  const AI_ENDPOINT = window.ZERASH_AI_ENDPOINT || "";
+  const historyKey = "zerash-ai-calculation-history-v1";
+  function saveHistory(question, answer) {
+    try {
+      const entries = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      entries.unshift({ question, answer, at: new Date().toISOString() });
+      localStorage.setItem(historyKey, JSON.stringify(entries.slice(0, 25)));
+    } catch (e) { /* storage may be unavailable */ }
+  }
+  async function submit(text) {
+    const q = text.trim();
+    if (!q || send.disabled) return;
+    reply(q, "user");
+    input.value = "";
+    if (!AI_ENDPOINT || !/^https:\/\//.test(AI_ENDPOINT)) {
+      reply("The secure AI service has been added to the project, but its Worker URL has not been configured yet. Deploy the Worker, then set window.ZERASH_AI_ENDPOINT to its https://…workers.dev URL.", "assistant");
+      status.textContent = "SET WORKER URL";
+      return;
     }
-    reply("Your request has been captured by the interface. Natural-language understanding, automatic tool selection and step-by-step explanations will be enabled when we connect the secure AI backend.", "assistant"); status.textContent = "AWAITING AI BACKEND";
+    send.disabled = true;
+    send.textContent = "Thinking…";
+    status.textContent = "CONNECTING";
+    const pending = document.createElement("div");
+    pending.className = "ai-message assistant";
+    pending.textContent = "Working through your calculation…";
+    chat.appendChild(pending);
+    chat.scrollTop = chat.scrollHeight;
+    try {
+      const response = await fetch(AI_ENDPOINT.replace(/\/$/, "") + "/api/ask", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ prompt: q })
+      });
+      const data = await response.json().catch(() => ({}));
+      pending.remove();
+      if (!response.ok) throw new Error(data.error || "AI request failed (" + response.status + ").");
+      const answer = typeof data.answer === "string" ? data.answer : "";
+      if (!answer) throw new Error("The AI service returned an empty answer.");
+      reply(answer, "assistant");
+      saveHistory(q, answer);
+      status.textContent = "CONNECTED";
+    } catch (error) {
+      pending.remove();
+      reply(error.message || "Could not connect to the AI service. Please try again.", "assistant");
+      status.textContent = "CONNECTION ERROR";
+    } finally {
+      send.disabled = false;
+      send.textContent = "Ask AI ↗";
+    }
   }
   document.getElementById("zai-send").addEventListener("click", () => submit(input.value));
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input.value); } });
