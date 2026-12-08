@@ -37,7 +37,7 @@
     </article>
     <article class="plan popular" data-plan-card="plus">
       <span class="ribbon">POPULAR</span><h2>Plus</h2><p class="desc">More room for personal projects and deeper workflows.</p>
-      <div class="price">$4 <small>/ month</small></div><div class="note">Proposed launch price · Preview only</div>
+      <div class="price">$4 <small>/ month</small></div><div class="note">Proposed launch price · Sandbox test amount configured separately</div>
       <ul><li>Everything in Free</li><li>Extended calculation history</li><li>Higher AI request allowance</li><li>Save and organise projects</li><li>PDF and CSV exports</li><li>Personal formula library</li></ul>
       <button class="btn primary" type="button" data-select-plan="plus">Choose Plus</button>
     </article>
@@ -49,17 +49,17 @@
     </article>
   </section>
   <section class="preview" aria-labelledby="membership-title">
-    <div class="preview-head"><div><h2 id="membership-title">Your membership</h2><div class="muted">Manage your selected plan preview on this device.</div></div><span class="status" id="membership-status">Preview mode · No payment</span></div>
+    <div class="preview-head"><div><h2 id="membership-title">Your membership</h2><div class="muted">View the membership linked to your signed-in Zerash account.</div></div><span class="status" id="membership-status">Sandbox membership</span></div>
     <div class="details">
       <div class="detail"><span>Selected plan</span><strong id="current-plan">Free</strong></div>
       <div class="detail"><span>Price</span><strong id="current-price">$0 / forever</strong></div>
       <div class="detail"><span>Billing status</span><strong id="current-status">Not subscribed</strong></div>
     </div>
-    <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Reset to Free</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
-    <p class="warning" id="membership-message" role="status" aria-live="polite">This is a non-payment preview. Selecting a plan only saves a local preference in this browser. No subscription, purchase, premium entitlement or recurring charge is created. Premium feature access is not yet enforced.</p>
+    <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Refresh membership status</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
+    <p class="warning" id="membership-message" role="status" aria-live="polite">Sandbox checkout only. A paid plan is activated only after the backend verifies the completed Daraja sandbox transaction. Monthly renewal is user-initiated; no automatic recurring charge is configured. Premium feature enforcement is a separate integration step.</p>
   </section>
 </main>
 <footer class="page footer">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
-<script src="subscriptions.js"></script>
+<script type="module" src="subscriptions.js"></script>
 </body>
 </html>
