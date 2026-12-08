@@ -1,11 +1,11 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth,onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { API_PLATFORM_BASE,apiPlatformConfigured } from "./api-platform-config.js";
 
 const $=id=>document.getElementById(id);
-const app=initializeApp(firebaseConfig,"zerash-api-dashboard");
+const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);let user=null;let busy=false;
 function message(text,error=false){$("message").textContent=text;$("message").style.borderLeft=error?"3px solid #ff7788":"3px solid #45e7ff";}
 function base(){return API_PLATFORM_BASE.replace(/\/$/,"");}
@@ -30,7 +30,7 @@ async function load(){
   hooks.webhooks.forEach(h=>{const row=el("div","item");const left=el("div","",h.url);left.append(el("small","",h.events.join(", ")+" · "+h.status));const btn=el("button","danger","Disable");btn.onclick=async()=>{try{await call("/dashboard/webhooks/"+h.id,{method:"DELETE"});await load();message("Webhook disabled.");}catch(e){message(e.message,true);}};row.append(left,btn);$("hooks").append(row);});
  }catch(e){message(e.message,true);}
 }
-$("signin").onclick=async()=>{if(user){await load();message("Developer dashboard refreshed.");return;}try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){message(e.message,true);}};
+$("signin").onclick=()=>{if(user){load().then(()=>message("Developer dashboard refreshed."));return;}window.location.href="login.html";};
 $("create-key").onclick=async()=>{if(busy)return;busy=true;try{const data=await call("/dashboard/keys",{method:"POST",body:JSON.stringify({label:$("key-label").value})});$("new-key").classList.remove("hidden");$("new-key").textContent="Copy this API key now. It will not be shown again:\n"+data.apiKey;message("API key created. Store it securely; never publish it.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
 $("create-hook").onclick=async()=>{if(busy)return;busy=true;try{const events=[...$("hook-events").selectedOptions].map(x=>x.value);const data=await call("/dashboard/webhooks",{method:"POST",body:JSON.stringify({url:$("hook-url").value,events})});$("new-secret").classList.remove("hidden");$("new-secret").textContent="Save this webhook signing secret now. It will not be shown again:\n"+data.secret;message("Webhook registered. Verify signatures on your receiving server.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
 if(apiPlatformConfigured){fetch(base()+"/health").then(r=>r.json()).then(d=>$("connection").textContent=d.status==="online"?"API service online":"API service unavailable").catch(()=>$("connection").textContent="API service unreachable");}else $("connection").textContent="Worker deployment required";
