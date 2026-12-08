@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="title desc">
+<title id="title">Zerash</title><desc id="desc">A luminous cyan and violet Z emblem with orbital ring and Zerash wordmark.</desc>
+<defs>
+ <linearGradient id="z" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35f3ff"/><stop offset=".48" stop-color="#087cff"/><stop offset="1" stop-color="#9b43ff"/></linearGradient>
+ <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19eaff"/><stop offset=".55" stop-color="#147aff"/><stop offset="1" stop-color="#9b4cff"/></linearGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="450" cy="235" rx="270" ry="205" fill="none" stroke="#0a4ca8" stroke-opacity=".22" stroke-width="2"/>
+<path d="M225 278 C275 106 610 42 710 158 C792 254 601 365 318 365 C215 365 200 300 260 250" fill="none" stroke="url(#ring)" stroke-width="9" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M292 118 H641 L411 279 H637 L600 348 H250 L489 185 H250 Z" fill="url(#z)" stroke="#a9faff" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+<text x="450" y="440" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="94" font-weight="700" letter-spacing="2">Zerash</text>
+<text x="450" y="493" text-anchor="middle" fill="#b9dfff" font-family="Arial,Helvetica,sans-serif" font-size="23" letter-spacing="8">INNOVATE • CALCULATE • ACHIEVE</text>
+</svg>
