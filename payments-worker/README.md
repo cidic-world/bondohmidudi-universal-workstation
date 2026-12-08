@@ -1,0 +1,119 @@
+# Zerash Workstation — M-Pesa sandbox Worker
+
+This is a separate Cloudflare Worker. It does not replace or modify the calculator's AI Worker or any calculator features.
+
+## What it provides
+
+- Firebase ID-token verification using the Zerash Firebase project.
+- Email-verified account requirement for checkout.
+- Server-side plan/amount validation.
+- Daraja sandbox STK Push initiation.
+- A callback endpoint protected by a long random callback path token.
+- Payment-attempt matching against the Daraja request IDs, amount and phone.
+- D1-backed payment history and 30-day subscription entitlements.
+- An authenticated subscription-status endpoint.
+
+A browser request or an STK Push acceptance never activates a paid plan. Only a matching successful callback does. Monthly renewal is user-initiated; this does not implement automatic recurring billing.
+
+## 1. Create a Cloudflare D1 database
+
+In a terminal, open this folder:
+
+```powershell
+cd path\to\bondohmidudi-universal-workstation\payments-worker
+npx wrangler d1 create zerash-workstation-payments
+```
+
+Copy the database ID returned by Wrangler. In `wrangler.jsonc`, add the binding below inside the top-level JSON object, replacing the placeholder with the actual ID:
+
+```json
+"d1_databases": [
+  {
+    "binding": "DB",
+    "database_name": "zerash-workstation-payments",
+    "database_id": "PASTE_THE_REAL_D1_DATABASE_ID"
+  }
+]
+```
+
+Then create the tables:
+
+```powershell
+npx wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql
+```
+
+## 2. Create Daraja sandbox credentials
+
+Use the official [Safaricom Daraja developer portal](https://developer.safaricom.co.ke/). An appropriately authorised adult account holder should manage any developer registration or business/payment credentials. Create a sandbox app and use only its sandbox credentials for this development stage.
+
+Do not put consumer secrets, passkeys, or callback tokens in GitHub or browser code.
+
+## 3. Add Worker secrets
+
+From this folder, use Wrangler to add each secret when the adult account holder has obtained the sandbox values:
+
+```powershell
+npx wrangler secret put DARAJA_CONSUMER_KEY
+npx wrangler secret put DARAJA_CONSUMER_SECRET
+npx wrangler secret put DARAJA_SHORTCODE
+npx wrangler secret put DARAJA_PASSKEY
+npx wrangler secret put CALLBACK_TOKEN
+npx wrangler secret put PUBLIC_WORKER_URL
+npx wrangler secret put PLUS_AMOUNT_KES
+npx wrangler secret put PROFESSIONAL_AMOUNT_KES
+```
+
+- `CALLBACK_TOKEN`: use a long random value; it becomes part of the callback URL.
+- `PUBLIC_WORKER_URL`: the deployed Worker origin, for example `https://zerash-workstation-payments.YOUR-SUBDOMAIN.workers.dev`.
+- `PLUS_AMOUNT_KES` and `PROFESSIONAL_AMOUNT_KES`: whole-number KES sandbox test amounts. They must be set on the server; the browser cannot choose the amount.
+- The Worker is intentionally hard-coded to Safaricom's sandbox API host. Do not change it to production during this development phase.
+
+The non-secret variables `FIREBASE_PROJECT_ID`, `DARAJA_ENV` and `ALLOWED_ORIGINS` are already in `wrangler.jsonc`.
+
+## 4. Install and deploy
+
+```powershell
+npm install
+npx wrangler deploy
+```
+
+The health check is:
+
+```
+GET https://YOUR-WORKER-URL/health
+```
+
+## 5. API contract
+
+Authenticated checkout:
+
+```
+POST /api/checkout
+Authorization: Bearer FIREBASE_ID_TOKEN
+Content-Type: application/json
+
+{"plan":"plus","phoneNumber":"2547XXXXXXXX"}
+```
+
+Authenticated entitlement:
+
+```
+GET /api/subscription
+Authorization: Bearer FIREBASE_ID_TOKEN
+```
+
+Daraja callback:
+
+```
+POST /api/mpesa/callback/CALLBACK_TOKEN
+```
+
+The callback endpoint is called by Safaricom; it does not accept a browser-supplied payment success claim.
+
+## 6. Important limitations
+
+- Sandbox only; no real money is charged.
+- The plan amounts are configured server-side in KES and are test values, not an automatic conversion of the USD prices on the plans page.
+- Subscription periods are 30 days after confirmed payment; renewals require a new user-initiated checkout.
+- Before any live launch, the system needs adult business-account ownership, production onboarding, security review, monitoring, refund/cancellation handling, and legal/privacy review.
+- Do not share credentials in chat, screenshots, source code, or GitHub.
