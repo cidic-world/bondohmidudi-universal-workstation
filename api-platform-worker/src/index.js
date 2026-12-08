@@ -160,7 +160,7 @@ async function handleApi(request,env,url) {
       await recordUsage(env,key.firebase_uid,key.id,url.pathname,200);
       await emitEvent(env,key.firebase_uid,"calculation.completed",{expression:body.expression,result});
       const next=Number(count?.total||0)+1;
-      if(next>=Math.floor(limits[plan]*0.8)) await emitEvent(env,key.firebase_uid,"api.quota.warning",{used:next,limit:limits[plan],plan});
+      if(next===Math.floor(limits[plan]*0.8)) await emitEvent(env,key.firebase_uid,"api.quota.warning",{used:next,limit:limits[plan],plan});
       return json({success:true,result,plan,usage:{used:next,limit:limits[plan]}});
     }catch(e){await recordUsage(env,key.firebase_uid,key.id,url.pathname,400);return json({error:e.message},400);}
   }
