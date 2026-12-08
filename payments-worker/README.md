@@ -75,6 +75,24 @@ The health check is:
 GET https://YOUR-WORKER-URL/health
 ```
 
+
+## 5. Connect the GitHub Pages pricing page
+
+The pricing page is wired to Firebase Authentication and this Worker through the root-level `subscriptions.js` module.
+
+After deploying the Worker to the sandbox environment:
+
+1. Copy its `workers.dev` origin (without a trailing path).
+2. Open the repository's root `payments-config.js`.
+3. Replace the `https://YOUR-PAYMENTS-WORKER.workers.dev` placeholder with the actual Worker origin.
+4. Commit the change to `main` and wait for GitHub Pages to publish.
+5. Sign in at `/login.html`, then open `/plans.html`.
+6. Choose Plus or Professional and enter a Daraja sandbox test phone number. The page requests the authenticated checkout and checks the subscription endpoint while waiting for the callback.
+
+The browser never supplies the amount. The Worker reads `PLUS_AMOUNT_KES` or `PROFESSIONAL_AMOUNT_KES` from server-side configuration. The USD prices displayed on the plans page are proposed product prices; they are not converted automatically into the sandbox KES test amounts.
+
+The page shows an active plan only when the authenticated subscription endpoint returns an active D1-backed entitlement. An STK Push acceptance alone does not activate a plan.
+
 ## 5. API contract
 
 Authenticated checkout:
