@@ -229,7 +229,15 @@ async function handleCallback(request, env, token) {
   if (!env.CALLBACK_TOKEN || token !== env.CALLBACK_TOKEN) return json({ error: "Not found." }, 404);
   if (!env.DB) return json({ error: "Database unavailable." }, 503);
 
-  const body = await request.json().catch(() => null);
+  if (!(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    return json({ error: "Invalid callback content type." }, 415);
+  }
+  const rawBody = await request.text();
+  if (new TextEncoder().encode(rawBody).byteLength > 16384) {
+    return json({ error: "Callback payload is too large." }, 413);
+  }
+  let body = null;
+  try { body = JSON.parse(rawBody); } catch {}
   const callback = body?.Body?.stkCallback;
   if (!callback?.CheckoutRequestID || !callback?.MerchantRequestID) {
     return json({ error: "Invalid callback payload." }, 400);
