@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zerash-workstation-payments",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "vars": {
+    "DARAJA_ENV": "sandbox",
+    "FIREBASE_PROJECT_ID": "zerash-universal-workstation",
+    "ALLOWED_ORIGINS": "https://cidic-world.github.io"
+  }
+}
