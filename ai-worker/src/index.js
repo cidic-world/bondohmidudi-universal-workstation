@@ -66,32 +66,36 @@ export default {
     ].join(" ");
 
     try {
-      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-goog-api-key": env.GEMINI_API_KEY
         },
         body: JSON.stringify({
-          model: "gemini-3.8-flash",
-          system_instruction: systemInstruction,
-          input: prompt,
-          store: false,
-          generation_config: { temperature: 0.2, max_output_tokens: 1200 }
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
         })
       });
 
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
         console.error("Gemini request failed", upstream.status, data?.error?.status || "provider_error", String(data?.error?.message || "No provider message").slice(0, 400));
-        return response({ error: upstream.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI service could not complete this request." }, upstream.status === 429 ? 429 : 502, origin);
+        const retryable = upstream.status === 429 || upstream.status >= 500;
+        return response({
+          error: upstream.status === 429
+            ? "The AI service is busy. Please try again shortly."
+            : retryable
+              ? "The AI provider is temporarily unavailable. Please try again shortly."
+              : "The AI service could not complete this request."
+        }, upstream.status === 429 ? 429 : 502, origin);
       }
-      const answer = (data.output_text || (data.steps || [])
-        .filter(step => step.type === "model_output")
-        .flatMap(step => step.content || [])
-        .filter(part => part.type === "text")
+      const answer = (data.candidates || [])
+        .flatMap(candidate => candidate.content?.parts || [])
         .map(part => part.text || "")
-        .join("\n")).trim();
+        .join("\\n")
+        .trim();
       if (!answer) return response({ error: "The AI returned an empty answer. Please rephrase your question." }, 502, origin);
       return response({ answer }, 200, origin);
     } catch (error) {
