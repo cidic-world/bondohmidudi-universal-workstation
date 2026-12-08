@@ -8,12 +8,14 @@ This is a separate Cloudflare Worker. It does not replace or modify the calculat
 - Email-verified account requirement for checkout.
 - Server-side plan/amount validation.
 - Daraja sandbox STK Push initiation.
-- A callback endpoint protected by a long random callback path token.
+- A callback endpoint protected by a long random callback path token, with final transaction status independently checked through Daraja STK Push Query before any payment-state change.
 - Payment-attempt matching against the Daraja request IDs, amount and phone.
+- A database-enforced checkout initiation limit of three attempts per account in a rolling ten-minute window.
+- Atomic D1 payment/entitlement writes, duplicate-callback protection, and protection against older payment callbacks overwriting newer subscription state.
 - D1-backed payment history and 30-day subscription entitlements.
 - An authenticated subscription-status endpoint.
 
-A browser request or an STK Push acceptance never activates a paid plan. Only a matching successful callback does. Monthly renewal is user-initiated; this does not implement automatic recurring billing.
+A browser request or an STK Push acceptance never activates a paid plan. The callback must match the stored Daraja request IDs and payment details, and the Worker must independently confirm the final result with Daraja's sandbox STK Push Query endpoint before it can activate an entitlement. Payment-state and entitlement writes are committed together through a D1 batch. Monthly renewal is user-initiated; this does not implement automatic recurring billing.
 
 ## 1. Create a Cloudflare D1 database
 
