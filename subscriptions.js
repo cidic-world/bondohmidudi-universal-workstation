@@ -54,7 +54,7 @@ import { PAYMENTS_API_BASE, paymentsApiConfigured } from "./payments-config.js";
     if (!paymentsApiConfigured) throw new Error("The sandbox Payments Worker URL has not been configured yet.");
     if (!currentUser) throw new Error("Sign in with your verified Zerash account first.");
     const token = await getIdToken(currentUser, true);
-    const response = await fetch(PAYMENTS_API_BASE.replace(/\\/$/, "") + path, {
+    const response = await fetch((PAYMENTS_API_BASE.endsWith("/") ? PAYMENTS_API_BASE.slice(0, -1) : PAYMENTS_API_BASE) + path, {
       ...options,
       headers: {
         "Authorization": "Bearer " + token,
