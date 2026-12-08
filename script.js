@@ -133,30 +133,112 @@ document.querySelectorAll(".result-box").forEach(box => {
   box.appendChild(btn);
 });
 
-// Voice input
+// Voice input — converts spoken number words into numeric characters.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function spokenNumberToDigits(transcript) {
+  const small = {
+    zero:0, oh:0, o:0, one:1, two:2, three:3, four:4, five:5, six:6,
+    seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13,
+    fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19
+  };
+  const tens = { twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+  const scales = { thousand:1000, million:1000000, billion:1000000000 };
+  const words = String(transcript || "").toLowerCase()
+    .replace(/-/g, " ").replace(/,/g, " ").replace(/\band\b/g, " ")
+    .replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (!words.length) return "";
+
+  const decimalAt = words.findIndex(w => w === "point" || w === "decimal");
+  const integerWords = decimalAt < 0 ? words : words.slice(0, decimalAt);
+  const decimalWords = decimalAt < 0 ? [] : words.slice(decimalAt + 1);
+  const negative = integerWords[0] === "minus" || integerWords[0] === "negative";
+  const clean = negative || integerWords[0] === "plus" ? integerWords.slice(1) : integerWords;
+  const isDigitWord = w => /^\d$/.test(w) || (Object.prototype.hasOwnProperty.call(small, w) && small[w] < 10);
+
+  let integer = "";
+  if (clean.length > 1 && clean.every(isDigitWord)) {
+    integer = clean.map(w => /^\d$/.test(w) ? w : String(small[w])).join("");
+  } else {
+    let current = 0, total = 0, found = false;
+    for (const word of clean) {
+      if (/^\d+$/.test(word)) { current += Number(word); found = true; }
+      else if (Object.prototype.hasOwnProperty.call(small, word)) { current += small[word]; found = true; }
+      else if (Object.prototype.hasOwnProperty.call(tens, word)) { current += tens[word]; found = true; }
+      else if (word === "hundred") { current = (current || 1) * 100; found = true; }
+      else if (Object.prototype.hasOwnProperty.call(scales, word)) {
+        total += (current || 1) * scales[word]; current = 0; found = true;
+      } else if (word !== "minus" && word !== "negative" && word !== "plus") {
+        return String(transcript).replace(/[^\d.\-+*/ ]/g, "").trim();
+      }
+    }
+    integer = found ? String(total + current) : "";
+  }
+
+  const fraction = decimalAt < 0 ? "" : decimalWords.map(w =>
+    /^\d$/.test(w) ? w :
+    (Object.prototype.hasOwnProperty.call(small, w) && small[w] < 10 ? String(small[w]) : "")
+  ).join("");
+  if (!integer && decimalAt < 0) return String(transcript).replace(/[^\d.\-+*/ ]/g, "").trim();
+  return (negative ? "-" : integerWords[0] === "plus" ? "+" : "") +
+    (integer || "0") + (decimalAt >= 0 ? "." + fraction : "");
+}
+
 if (SR) {
+  let activeRecognition = null;
   document.querySelectorAll("input[type=text],input[type=number]").forEach(inp => {
     const mic = document.createElement("button");
     mic.className = "mic-btn small";
     mic.textContent = "🎙";
-    mic.title = "Voice input";
+    mic.title = "Speak numbers into this field";
+    mic.setAttribute("aria-label", "Voice input");
     mic.type = "button";
     mic.style.margin = "0 0 0 4px";
     inp.parentNode.insertBefore(mic, inp.nextSibling);
+
     mic.addEventListener("click", () => {
+      if (!window.isSecureContext) { toast("Voice input requires HTTPS or localhost"); return; }
+      if (activeRecognition) { activeRecognition.stop(); activeRecognition = null; }
+
       const rec = new SR();
-      rec.lang = "en-US";
-      rec.onresult = e => {
-        const spoken = e.results[0][0].transcript.replace(/[^\d.\-+*/ ]/g, "");
-        inp.value = spoken.trim();
-        inp.dispatchEvent(new Event("input", { bubbles: true }));
+      activeRecognition = rec;
+      rec.lang = "en-GB";
+      rec.interimResults = true;
+      rec.continuous = false;
+      mic.textContent = "🔴";
+      mic.title = "Listening… click to stop";
+      toast("Listening… speak the number");
+
+      rec.onresult = event => {
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript + " ";
+        const spoken = spokenNumberToDigits(transcript);
+        if (spoken) {
+          inp.value = spoken;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
       };
-      rec.onerror = () => toast("Voice error");
-      rec.start();
-      toast("Listening…");
+      rec.onerror = event => {
+        if (event.error !== "no-speech" && event.error !== "aborted") {
+          toast(event.error === "not-allowed" ? "Allow microphone access in your browser" : "Voice input error: " + event.error);
+        }
+      };
+      rec.onend = () => {
+        if (activeRecognition === rec) activeRecognition = null;
+        mic.textContent = "🎙";
+        mic.title = "Speak numbers into this field";
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      try { rec.start(); }
+      catch (error) {
+        activeRecognition = null;
+        mic.textContent = "🎙";
+        toast("Could not start microphone. Try again.");
+      }
     });
   });
+} else {
+  console.info("Voice input is unavailable: this browser does not support SpeechRecognition.");
 }
 
 // Clear buttons (×) on inputs
