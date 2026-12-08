@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050b1b">
+<title>Zerash Developer Platform</title>
+<style>
+:root{color-scheme:dark;--bg:#050b1b;--panel:rgba(15,29,59,.82);--line:rgba(105,164,255,.2);--cyan:#45e7ff;--muted:#9bb0d0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#132d60,#07132c 48%,var(--bg));color:#f5f8ff;font:15px Inter,Segoe UI,Arial,sans-serif}.wrap{width:min(1100px,calc(100% - 32px));margin:auto}.nav{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}a{color:#8cecff;text-decoration:none}.brand{font-weight:800;letter-spacing:1px}.hero{padding:42px 0 24px}.eyebrow{color:var(--cyan);font-size:.76rem;letter-spacing:1.6px;text-transform:uppercase}h1{font-size:clamp(2rem,5vw,3.3rem);margin:10px 0}p,.muted{color:var(--muted);line-height:1.6}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-bottom:50px}.card{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:22px;backdrop-filter:blur(12px)}.card h2{margin:0 0 14px;font-size:1.15rem}.wide{grid-column:1/-1}label{display:block;color:#b8c9e6;font-size:.86rem;margin:12px 0 5px}input,select{width:100%;padding:12px;border:1px solid #34517e;border-radius:9px;background:#09152d;color:white}button{border:0;border-radius:9px;padding:11px 15px;background:linear-gradient(100deg,#43eaff,#438cff);color:#061329;font-weight:800;cursor:pointer;margin:10px 6px 0 0}button.secondary{background:#243858;color:#eaf4ff}button.danger{background:#783d4b;color:white}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.notice{padding:12px;border-radius:10px;background:#10254a;color:#c7e9ff;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.item{border-top:1px solid var(--line);padding:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}.item small{display:block;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}.pill{font-size:.72rem;padding:4px 8px;border:1px solid #42628e;border-radius:99px;color:#a8eaff}.hidden{display:none!important}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#071126;padding:12px;border-radius:9px;color:#b9eaff;overflow-x:auto}.footer{padding:20px 0 35px;color:#7189af;font-size:.8rem;text-align:center}@media(max-width:720px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.nav{height:64px}}
+</style>
+</head>
+<body>
+<header class="wrap nav"><a class="brand" href="index.html">ZERASH / DEVELOPER</a><nav class="row"><a href="workstation.html">Calculator</a><a href="plans.html">Plans</a><a href="login.html">Account</a></nav></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">API-as-a-Service · Webhooks</div><h1>Build with Zerash.</h1><p>Manage developer API keys, monitor usage and connect your applications to Zerash events.</p><div class="row"><span id="connection" class="pill">Checking service…</span><span id="identity" class="muted"></span></div><div id="message" class="notice">Sign in with your verified Zerash account to manage developer integrations.</div><button id="signin">Sign in / refresh account</button></section>
+<section class="grid">
+<article class="card"><h2>API usage</h2><div class="row"><strong id="used" style="font-size:2rem">—</strong><span class="muted">requests / rolling 30 days</span></div><p id="quota">Usage is loaded after sign-in.</p><p class="muted">Free: 100 · Plus: 10,000 · Professional: 50,000 requests per rolling 30 days.</p></article>
+<article class="card"><h2>Create API key</h2><label for="key-label">Key label</label><input id="key-label" maxlength="50" placeholder="My website integration"><button id="create-key">Generate API key</button><div id="new-key" class="notice hidden"></div><div id="keys"></div></article>
+<article class="card"><h2>Register webhook</h2><label for="hook-url">Public HTTPS endpoint</label><input id="hook-url" type="url" placeholder="https://example.com/webhooks/zerash"><label for="hook-events">Events</label><select id="hook-events" multiple size="2"><option value="calculation.completed" selected>calculation.completed</option><option value="api.quota.warning">api.quota.warning</option></select><p class="muted">Hold Ctrl (Windows) or Command (Mac) to select multiple events.</p><button id="create-hook">Register webhook</button><div id="new-secret" class="notice hidden"></div><div id="hooks"></div></article>
+<article class="card"><h2>API quick start</h2><p>Use your API key from a server-side application. Do not put secret keys in browser code or public repositories.</p><pre>POST /api/v1/calculate
+Authorization: Bearer YOUR_API_KEY
+Content-Type: application/json
+
+{"expression":"250 * 1.16"}</pre><pre>GET /api/v1/usage
+Authorization: Bearer YOUR_API_KEY</pre><p><a href="api-platform-worker/README.md">Developer documentation</a> (repository copy)</p></article>
+<article class="card wide"><h2>Webhook signature verification</h2><p>Each event is signed with HMAC-SHA256. Verify the signature against the exact raw request body and timestamp before trusting the event. Delivery retries use exponential backoff.</p><pre>x-zerash-event
+x-zerash-delivery
+x-zerash-timestamp
+x-zerash-signature: v1=&lt;hex&gt;</pre></article>
+</section>
+</main>
+<footer class="wrap footer">Zerash Developer Platform · API and webhook sandbox</footer>
+<script type="module" src="api-platform.js"></script>
+</body></html>
