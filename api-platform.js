@@ -19,6 +19,43 @@ async function call(path,options={}){
  return data;
 }
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+async function copySecret(value,status){
+ try{
+  if(navigator.clipboard&&window.isSecureContext){
+   await navigator.clipboard.writeText(value);
+  }else{
+   const area=el("textarea");
+   area.value=value;
+   area.setAttribute("readonly","");
+   area.style.position="fixed";
+   area.style.opacity="0";
+   document.body.append(area);
+   area.select();
+   const copied=document.execCommand("copy");
+   area.remove();
+   if(!copied)throw new Error("Clipboard access was blocked. Select and copy the key manually.");
+  }
+  status.textContent="Copied. Keep this value private.";
+ }catch(error){
+  status.textContent=error.message||"Copy failed. Select the key above and copy it manually.";
+ }
+}
+function showSecret(targetId,intro,value,label){
+ const panel=$(targetId);
+ panel.replaceChildren();
+ panel.classList.remove("hidden");
+ panel.append(el("p","",intro));
+ const output=el("pre","",value);
+ output.setAttribute("aria-label",label);
+ panel.append(output);
+ const controls=el("div","row");
+ const copy=el("button","secondary","Copy "+label);
+ copy.type="button";
+ const status=el("small","muted","This value is shown only once. Store it securely.");
+ copy.addEventListener("click",()=>copySecret(value,status));
+ controls.append(copy,status);
+ panel.append(controls);
+}
 async function load(){
  if(!user)return;
  try{
@@ -31,7 +68,7 @@ async function load(){
  }catch(e){message(e.message,true);}
 }
 $("signin").onclick=()=>{if(user){load().then(()=>message("Developer dashboard refreshed."));return;}window.location.href="login.html";};
-$("create-key").onclick=async()=>{if(busy)return;busy=true;try{const data=await call("/dashboard/keys",{method:"POST",body:JSON.stringify({label:$("key-label").value})});$("new-key").classList.remove("hidden");$("new-key").textContent="Copy this API key now. It will not be shown again:\n"+data.apiKey;message("API key created. Store it securely; never publish it.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
-$("create-hook").onclick=async()=>{if(busy)return;busy=true;try{const events=[...$("hook-events").selectedOptions].map(x=>x.value);const data=await call("/dashboard/webhooks",{method:"POST",body:JSON.stringify({url:$("hook-url").value,events})});$("new-secret").classList.remove("hidden");$("new-secret").textContent="Save this webhook signing secret now. It will not be shown again:\n"+data.secret;message("Webhook registered. Verify signatures on your receiving server.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
+$("create-key").onclick=async()=>{if(busy)return;busy=true;try{const data=await call("/dashboard/keys",{method:"POST",body:JSON.stringify({label:$("key-label").value})});showSecret("new-key","Copy and securely store this API key. It will not be shown again:",data.apiKey,"API key");message("API key created. Store it securely; never publish it.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
+$("create-hook").onclick=async()=>{if(busy)return;busy=true;try{const events=[...$("hook-events").selectedOptions].map(x=>x.value);const data=await call("/dashboard/webhooks",{method:"POST",body:JSON.stringify({url:$("hook-url").value,events})});showSecret("new-secret","Copy and securely store this webhook signing secret. It will not be shown again:",data.secret,"signing secret");message("Webhook registered. Verify signatures on your receiving server.");await load();}catch(e){message(e.message,true);}finally{busy=false;}};
 if(apiPlatformConfigured){fetch(base()+"/health").then(r=>r.json()).then(d=>$("connection").textContent=d.status==="online"?"API service online":"API service unavailable").catch(()=>$("connection").textContent="API service unreachable");}else $("connection").textContent="Worker deployment required";
 onAuthStateChanged(auth,async current=>{user=current;if(current){$("identity").textContent=current.email||"Signed in";message("Signed in. Loading your developer resources.");await load();}else{$("identity").textContent="Not signed in";}});
