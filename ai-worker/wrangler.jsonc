@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zerash-calculator-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-08",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": ""
+  }
+}
