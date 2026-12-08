@@ -151,7 +151,9 @@ async function handleApi(request,env,url) {
   const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM api_usage WHERE firebase_uid=? AND created_at>=?").bind(key.firebase_uid,month).first();
   if(Number(count?.total||0)>=limits[plan]){await recordUsage(env,key.firebase_uid,key.id,url.pathname,429);return json({error:"Monthly API quota reached.",plan,limit:limits[plan]},429);}
   if(url.pathname==="/api/v1/calculate" && request.method==="POST"){
-    const body=await request.json().catch(()=>null);
+    if(!(request.headers.get("content-type")||"").toLowerCase().includes("application/json"))return json({error:"Send JSON content."},415);
+    const raw=await request.text();if(new TextEncoder().encode(raw).byteLength>2048)return json({error:"Request body is too large."},413);
+    const body=(()=>{try{return JSON.parse(raw);}catch{return null;}})();
     if(!body||typeof body.expression!=="string"){await recordUsage(env,key.firebase_uid,key.id,url.pathname,400);return json({error:"Send JSON with an expression field."},400);}
     try{
       const result=evaluateExpression(body.expression);
@@ -183,8 +185,17 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url),origin=request.headers.get("Origin")||"";
     if(request.method==="OPTIONS")return allowedOrigin(origin,env)?new Response(null,{status:204,headers:cors(origin)}):json({error:"Origin not allowed."},403);
+    if(url.pathname==="/health"&&request.method==="GET")return json({status:"online",service:"Zerash API Platform"},200,allowedOrigin(origin,env)?origin:"");
+    // Server-to-server API calls commonly have no Origin header. Permit those
+    // with an API key; browser origins are still restricted by the allowlist.
+    if(url.pathname.startsWith("/api/v1/")&&(request.method==="POST"||request.method==="GET")){
+      if(origin&&!allowedOrigin(origin,env))return json({error:"Origin not allowed."},403);
+      const response=await handleApi(request,env,url);
+      if(!origin)return response;
+      const h=new Headers(response.headers);h.set("access-control-allow-origin",origin);h.set("vary","Origin");
+      return new Response(response.body,{status:response.status,headers:h});
+    }
     if(!allowedOrigin(origin,env))return json({error:"Origin not allowed."},403);
-    if(url.pathname==="/health"&&request.method==="GET")return json({status:"online",service:"Zerash API Platform"},200,origin);
     if(url.pathname.startsWith("/dashboard/")){
       try{const uid=await dashboardAuth(request,env);const response=await dashboard(request,env,uid,url);const h=new Headers(response.headers);h.set("access-control-allow-origin",origin);h.set("vary","Origin");return new Response(response.body,{status:response.status,headers:h});}
       catch(e){return json({error:"Sign in with a verified Zerash account to manage developer settings."},401,origin);}
