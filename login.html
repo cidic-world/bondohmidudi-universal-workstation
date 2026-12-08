@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b1b">
+<title>Zerash | Account</title>
+<style>
+:root{color-scheme:dark;--bg:#050b1b;--panel:rgba(13,25,53,.86);--line:rgba(90,160,255,.24);--cyan:#25dfff;--muted:#9bb0d0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#112b60 0%,#08152f 42%,var(--bg) 80%);color:#f5f8ff;font-family:Inter,Segoe UI,Arial,sans-serif;display:grid;place-items:center;padding:22px}
+a{color:#a9eaff;text-decoration:none}.shell{width:min(480px,100%)}.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:24px;font-weight:850;letter-spacing:1.5px}.brand img{width:48px;height:48px;object-fit:contain}
+.card{padding:30px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 22px 65px #0005;backdrop-filter:blur(16px)}h1{font-size:1.65rem;margin:0 0 8px}p{color:var(--muted);line-height:1.6}.field{margin:18px 0}.field label{display:block;font-size:.86rem;margin-bottom:7px;color:#d9e8ff}.field input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;background:#07132b;color:#fff;font-size:1rem}.btn{width:100%;padding:13px;border:0;border-radius:10px;background:linear-gradient(100deg,#43eaff,#438cff);color:#041024;font-weight:800;font-size:.95rem;cursor:pointer}.btn:disabled{opacity:.55;cursor:not-allowed}.toggle,.signout{width:100%;margin-top:15px;padding:10px;background:transparent;border:1px solid var(--line);border-radius:10px;color:#dcecff;cursor:pointer}.message{margin-top:14px;padding:11px;border-radius:9px;font-size:.85rem;line-height:1.5;color:#d9e8ff;background:#18335a}.message[data-kind=error],.message[data-kind=warning]{background:#4a351c;color:#ffe0a6}.message[data-kind=success]{background:#123d37;color:#a8ffe1}.setup{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#07132b;font-size:.82rem;line-height:1.6;color:var(--muted)}.setup ol{padding-left:20px}.setup code{color:#b9f4ff;overflow-wrap:anywhere}.back{display:flex;justify-content:space-between;margin-top:18px;font-size:.86rem}
+</style>
+</head>
+<body>
+<main class="shell">
+  <a class="brand" href="index.html"><img src="assets/zerash-logo.svg" alt="Zerash"><span>ZERASH</span></a>
+  <section class="card">
+    <h1 id="auth-title">Create your Zerash account</h1>
+    <p id="auth-subtitle">Register to manage your individual subscription.</p>
+    <form id="auth-form">
+      <div class="field" id="display-name-field"><label for="display-name">Display name</label><input id="display-name" autocomplete="name" maxlength="80" required></div>
+      <div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" required></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="new-password" minlength="6" required></div>
+      <button class="btn" id="auth-submit" type="submit">Create account</button>
+    </form>
+    <div id="account-state" hidden>
+      <p>Signed in as <strong id="signed-in-email"></strong></p>
+      <button class="btn" id="sign-out" type="button">Sign out</button>
+    </div>
+    <button class="toggle" id="auth-toggle" type="button">Already have an account? Sign in</button>
+    <div class="message" id="auth-message" role="status" aria-live="polite"></div>
+    <div class="setup">
+      <strong>Firebase setup required</strong>
+      <ol>
+        <li>Create or select a Firebase project in the Firebase Console.</li>
+        <li>Add a Web App and enable <strong>Authentication → Sign-in method → Email/Password</strong>.</li>
+        <li>Copy the Web App configuration into <code>firebase-config.js</code>.</li>
+        <li>Add your GitHub Pages domain under Authentication → Settings → Authorized domains.</li>
+      </ol>
+      <span>Do not put service-account keys or private server credentials in this repository. The web app config is intended for browser use; protect your data with server-side rules and verification.</span>
+    </div>
+  </section>
+  <nav class="back"><a href="plans.html">← Plans</a><a href="workstation.html">Workstation →</a></nav>
+</main>
+<script type="module" src="firebase-auth.js"></script>
+</body>
+</html>
