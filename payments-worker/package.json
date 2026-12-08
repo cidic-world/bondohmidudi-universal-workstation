@@ -1,0 +1,17 @@
+{
+  "name": "zerash-workstation-payments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute zerash-workstation-payments --local --file=./schema.sql",
+    "db:remote": "wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql"
+  },
+  "dependencies": {
+    "jose": "^6.1.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
