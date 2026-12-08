@@ -1,7 +1,7 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const MAX_BODY_BYTES = 5000;
 const MAX_PROMPT_CHARS = 1200;
-const MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.7-flash"];
+const MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
 
 function allowedOrigin(origin, env) {
   const configured = (env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
