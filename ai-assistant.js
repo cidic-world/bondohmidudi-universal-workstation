@@ -11,9 +11,9 @@
   const selector = document.querySelector(".module-selector");
   const center = document.querySelector(".center-column");
   if (selector && center) center.insertBefore(host, selector.nextSibling); else document.body.insertBefore(host, document.body.firstChild);
-  const chat = document.getElementById("zai-chat"), input = document.getElementById("zai-input"), status = document.getElementById("zai-status");
+  const chat = document.getElementById("zai-chat"), input = document.getElementById("zai-input"), status = document.getElementById("zai-status"), send = document.getElementById("zai-send");
   function reply(text, kind) { const el = document.createElement("div"); el.className = "ai-message " + kind; el.textContent = text; chat.appendChild(el); chat.scrollTop = chat.scrollHeight; }
-  const AI_ENDPOINT = window.ZERASH_AI_ENDPOINT || "";
+  const AI_ENDPOINT = window.ZERASH_AI_ENDPOINT || "https://zerash-calculator-ai.bondohmidudi.workers.dev";
   const historyKey = "zerash-ai-calculation-history-v1";
   function saveHistory(question, answer) {
     try {
