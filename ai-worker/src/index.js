@@ -1,6 +1,7 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const MAX_BODY_BYTES = 5000;
 const MAX_PROMPT_CHARS = 1200;
+const MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.7-flash"];
 
 function allowedOrigin(origin, env) {
   const configured = (env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean);
@@ -15,6 +16,64 @@ function response(body, status, origin) {
   }
   headers.set("x-content-type-options", "nosniff");
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function isTemporaryFailure(status) {
+  return status === 408 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+async function requestGemini(model, prompt, systemInstruction, apiKey) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort("Gemini request timed out"), 25000);
+  try {
+    const upstream = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 1200 }
+        }),
+        signal: controller.signal
+      }
+    );
+
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      return {
+        ok: false,
+        status: upstream.status,
+        providerStatus: data?.error?.status || "provider_error",
+        message: String(data?.error?.message || "No provider message").slice(0, 300)
+      };
+    }
+
+    const answer = (data.candidates || [])
+      .flatMap(candidate => candidate.content?.parts || [])
+      .map(part => part.text || "")
+      .join("\n")
+      .trim();
+
+    if (!answer) {
+      return { ok: false, status: 502, providerStatus: "empty_response", message: "Gemini returned no text" };
+    }
+    return { ok: true, answer };
+  } catch (error) {
+    const timedOut = error?.name === "AbortError" || String(error?.message || "").toLowerCase().includes("timed out");
+    return {
+      ok: false,
+      status: timedOut ? 504 : 502,
+      providerStatus: timedOut ? "timeout" : "connection_error",
+      message: String(error?.message || "Provider connection failed").slice(0, 200)
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export default {
@@ -65,42 +124,29 @@ export default {
       "Keep responses clear, concise, and suitable for a general audience."
     ].join(" ");
 
-    try {
-      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
-        })
-      });
+    let lastFailure = null;
+    for (let index = 0; index < MODEL_CHAIN.length; index++) {
+      const model = MODEL_CHAIN[index];
+      const result = await requestGemini(model, prompt, systemInstruction, env.GEMINI_API_KEY);
 
-      const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        console.error("Gemini request failed", upstream.status, data?.error?.status || "provider_error", String(data?.error?.message || "No provider message").slice(0, 400));
-        const retryable = upstream.status === 429 || upstream.status >= 500;
-        return response({
-          error: upstream.status === 429
-            ? "The AI service is busy. Please try again shortly."
-            : retryable
-              ? "The AI provider is temporarily unavailable. Please try again shortly."
-              : "The AI service could not complete this request."
-        }, upstream.status === 429 ? 429 : 502, origin);
+      if (result.ok) {
+        if (index > 0) console.log("Gemini fallback succeeded", model);
+        return response({ answer: result.answer, modelUsed: model }, 200, origin);
       }
-      const answer = (data.candidates || [])
-        .flatMap(candidate => candidate.content?.parts || [])
-        .map(part => part.text || "")
-        .join("\\n")
-        .trim();
-      if (!answer) return response({ error: "The AI returned an empty answer. Please rephrase your question." }, 502, origin);
-      return response({ answer }, 200, origin);
-    } catch (error) {
-      console.error("AI provider connection error", error?.message || "unknown");
-      return response({ error: "Could not reach the AI service. Please try again." }, 502, origin);
+
+      lastFailure = result;
+      console.error("Gemini model failed", model, result.status, result.providerStatus, result.message);
+
+      const hasFallback = index < MODEL_CHAIN.length - 1;
+      if (!hasFallback || !isTemporaryFailure(result.status)) break;
+      console.warn("Trying configured Gemini fallback model", MODEL_CHAIN[index + 1]);
     }
+
+    const temporary = lastFailure && isTemporaryFailure(lastFailure.status);
+    return response({
+      error: temporary
+        ? "The AI service is temporarily busy. Please try again shortly."
+        : "The AI service could not complete this request."
+    }, temporary ? 503 : 502, origin);
   }
 };
