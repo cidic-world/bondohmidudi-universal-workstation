@@ -83,7 +83,7 @@ export default {
 
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
-        console.error("Gemini request failed", upstream.status, data?.error?.status || "provider_error");
+        console.error("Gemini request failed", upstream.status, data?.error?.status || "provider_error", String(data?.error?.message || "No provider message").slice(0, 400));
         return response({ error: upstream.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI service could not complete this request." }, upstream.status === 429 ? 429 : 502, origin);
       }
       const answer = (data.output_text || (data.steps || [])
