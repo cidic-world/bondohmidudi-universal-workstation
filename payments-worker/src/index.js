@@ -192,6 +192,7 @@ async function handleCallback(request, env, token) {
   const now = Math.floor(Date.now() / 1000);
 
   if (resultCode !== 0) {
+    if (attempt.status === "paid") return json({ received: true, duplicate: true });
     await env.DB.prepare(
       "UPDATE payment_attempts SET status = 'failed', result_code = ?, result_description = ?, updated_at = ? WHERE id = ? AND status = 'awaiting_confirmation'"
     ).bind(resultCode, description, now, attempt.id).run();
@@ -209,25 +210,27 @@ async function handleCallback(request, env, token) {
     return json({ error: "Callback details did not match the pending payment." }, 409);
   }
 
-  const update = await env.DB.prepare(
-    "UPDATE payment_attempts SET status = 'paid', result_code = 0, result_description = ?, mpesa_receipt_number = ?, paid_at = ?, updated_at = ? WHERE id = ? AND status = 'awaiting_confirmation'"
-  ).bind(description, receipt, now, now, attempt.id).run();
-
-  if (update.meta?.changes) {
+  if (attempt.status !== "paid") {
     await env.DB.prepare(
-      `INSERT INTO subscriptions (firebase_uid, plan, status, current_period_start, current_period_end, last_payment_id, mpesa_receipt_number, updated_at)
-       VALUES (?, ?, 'active', ?, ?, ?, ?, ?)
-       ON CONFLICT(firebase_uid) DO UPDATE SET
-         plan = excluded.plan,
-         status = 'active',
-         current_period_start = MAX(COALESCE(subscriptions.current_period_end, 0), excluded.current_period_start),
-         current_period_end = MAX(COALESCE(subscriptions.current_period_end, 0), excluded.current_period_start) + 2592000,
-         last_payment_id = excluded.last_payment_id,
-         mpesa_receipt_number = excluded.mpesa_receipt_number,
-         updated_at = excluded.updated_at
-       WHERE subscriptions.last_payment_id IS NOT excluded.last_payment_id`
-    ).bind(attempt.firebase_uid, attempt.plan, now, now + 2592000, attempt.id, receipt, now).run();
+      "UPDATE payment_attempts SET status = 'paid', result_code = 0, result_description = ?, mpesa_receipt_number = ?, paid_at = ?, updated_at = ? WHERE id = ? AND status = 'awaiting_confirmation'"
+    ).bind(description, receipt, now, now, attempt.id).run();
   }
+
+  // The payment ID guard makes callback retries idempotent and allows a retry
+  // to finish entitlement creation if a prior subscription write failed.
+  await env.DB.prepare(
+    `INSERT INTO subscriptions (firebase_uid, plan, status, current_period_start, current_period_end, last_payment_id, mpesa_receipt_number, updated_at)
+     VALUES (?, ?, 'active', ?, ?, ?, ?, ?)
+     ON CONFLICT(firebase_uid) DO UPDATE SET
+       plan = excluded.plan,
+       status = 'active',
+       current_period_start = MAX(COALESCE(subscriptions.current_period_end, 0), excluded.current_period_start),
+       current_period_end = MAX(COALESCE(subscriptions.current_period_end, 0), excluded.current_period_start) + 2592000,
+       last_payment_id = excluded.last_payment_id,
+       mpesa_receipt_number = excluded.mpesa_receipt_number,
+       updated_at = excluded.updated_at
+     WHERE subscriptions.last_payment_id IS NOT excluded.last_payment_id`
+  ).bind(attempt.firebase_uid, attempt.plan, now, now + 2592000, attempt.id, receipt, now).run();
 
   return json({ received: true, status: "paid" });
 }
