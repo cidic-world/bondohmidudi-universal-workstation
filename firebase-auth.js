@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  sendEmailVerification, signOut, onAuthStateChanged
+  sendEmailVerification, updateProfile, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
 
@@ -72,8 +72,10 @@ if (!firebaseConfigured) {
       const password = $("password").value;
       if (mode === "register") {
         const credential = await createUserWithEmailAndPassword(auth, email, password);
+        await updateProfile(credential.user, { displayName: displayName.value.trim() });
         await sendEmailVerification(credential.user);
-        showMessage("Account created. A verification email has been sent. Verify your email before proceeding to paid membership.", "success");
+        await signOut(auth);
+        showMessage("Account created. A verification email has been sent. Verify your email, then sign in before proceeding to paid membership.", "success");
       } else {
         const credential = await signInWithEmailAndPassword(auth, email, password);
         if (!credential.user.emailVerified) {
