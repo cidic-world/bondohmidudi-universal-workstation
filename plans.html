@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b1b">
+<meta name="description" content="Explore Zerash Universal Workstation individual subscription plans.">
+<title>Zerash | Plans & Membership</title>
+<style>
+:root{color-scheme:dark;--bg:#050b1b;--panel:rgba(13,25,53,.78);--line:rgba(90,160,255,.22);--cyan:#25dfff;--blue:#2678ff;--violet:#8e55ff;--muted:#9bb0d0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#112b60 0%,#08152f 40%,var(--bg) 78%);color:#f5f8ff;font-family:Inter,Segoe UI,Arial,sans-serif}
+.page{width:min(1120px,calc(100% - 36px));margin:auto}.nav{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:14px}.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:1px}.brand img{width:42px;height:42px;object-fit:contain}.nav-links{display:flex;gap:20px;flex-wrap:wrap}.nav a{color:#dbeaff;text-decoration:none;font-size:.92rem}.nav a:hover{color:var(--cyan)}
+.hero{text-align:center;padding:64px 0 34px}.eyebrow{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:rgba(30,100,210,.12);color:#9feeff;font-size:.76rem;letter-spacing:1.5px;text-transform:uppercase}.hero h1{font-size:clamp(2.2rem,5vw,4rem);line-height:1.08;letter-spacing:-1.8px;margin:20px 0 12px}.hero h1 span{background:linear-gradient(90deg,#fff,#67eaff 50%,#a68bff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{max-width:680px;margin:auto;color:var(--muted);line-height:1.7}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:24px 0 48px;align-items:stretch}.plan{position:relative;padding:26px 23px;border:1px solid var(--line);border-radius:20px;background:var(--panel);backdrop-filter:blur(16px);box-shadow:0 18px 55px rgba(0,0,0,.2);display:flex;flex-direction:column}.plan.popular{border-color:rgba(37,223,255,.7);box-shadow:0 16px 55px rgba(25,160,255,.14)}.ribbon{position:absolute;top:-12px;right:18px;background:linear-gradient(90deg,#25dfff,#438cff);color:#041024;border-radius:99px;padding:6px 12px;font-size:.7rem;font-weight:850;letter-spacing:.5px}.plan h2{margin:0 0 8px;font-size:1.25rem}.desc{min-height:44px;color:var(--muted);font-size:.88rem;line-height:1.5}.price{font-size:2.55rem;font-weight:850;letter-spacing:-1px;margin:18px 0 2px}.price small{font-size:.88rem;font-weight:500;letter-spacing:0;color:var(--muted)}.note{color:var(--muted);font-size:.76rem;margin-bottom:16px}.plan ul{padding:0 0 0 19px;margin:10px 0 22px;flex:1;color:#d9e7ff;font-size:.88rem;line-height:1.9}.plan li::marker{color:var(--cyan)}
+.btn{width:100%;min-height:46px;border:1px solid rgba(142,185,255,.32);border-radius:11px;background:rgba(255,255,255,.045);color:#eef6ff;font-weight:750;cursor:pointer;font-size:.92rem}.btn.primary{border:0;color:#041024;background:linear-gradient(100deg,#43eaff,#438cff);box-shadow:0 8px 25px rgba(31,157,255,.2)}.btn:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.preview{margin:0 auto 54px;padding:25px;border:1px solid var(--line);border-radius:18px;background:rgba(13,25,53,.72);box-shadow:0 18px 50px rgba(0,0,0,.16)}.preview-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.preview h2{margin:0 0 5px;font-size:1.25rem}.muted{color:var(--muted);font-size:.88rem;line-height:1.6}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,204,102,.3);background:rgba(255,190,70,.08);color:#ffd58b;border-radius:99px;padding:7px 11px;font-size:.75rem;font-weight:750}.status:before{content:'';width:7px;height:7px;border-radius:50%;background:#ffbf58}.details{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.detail{padding:14px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(130,170,230,.12)}.detail span{display:block;color:var(--muted);font-size:.76rem;margin-bottom:6px}.detail strong{font-size:1rem}.manage-actions{display:flex;gap:10px;flex-wrap:wrap}.manage-actions .btn{width:auto;padding:0 18px}.warning{margin-top:16px;color:#a8bddb;font-size:.78rem;line-height:1.6}.footer{text-align:center;border-top:1px solid var(--line);padding:22px 0 30px;color:#7189af;font-size:.8rem}
+@media(max-width:850px){.plans{grid-template-columns:1fr;max-width:560px;margin:auto}.desc{min-height:0}.details{grid-template-columns:1fr 1fr}}@media(max-width:520px){.page{width:calc(100% - 26px)}.nav{height:auto;min-height:70px;padding:12px 0;align-items:flex-start}.nav-links{gap:12px;justify-content:flex-end}.nav a{font-size:.8rem}.hero{padding:48px 0 22px}.plan{padding:23px 19px}.preview{padding:18px}.details{grid-template-columns:1fr}.manage-actions .btn{width:100%}}
+</style>
+</head>
+<body>
+<header class="page nav">
+  <a class="brand" href="index.html"><img src="assets/zerash-logo.svg" alt=""><span>ZERASH</span></a>
+  <nav class="nav-links" aria-label="Main navigation"><a href="index.html">Home</a><a href="workstation.html">Workstation</a></nav>
+</header>
+<main class="page">
+  <section class="hero">
+    <div class="eyebrow">Individual membership</div>
+    <h1>Choose how you <span>work smarter.</span></h1>
+    <p>Start with the essentials, then unlock more ways to organise, understand and share your calculations as your work grows.</p>
+  </section>
+  <section class="plans" aria-label="Subscription plans">
+    <article class="plan" data-plan-card="free">
+      <h2>Free</h2><p class="desc">The essential calculation toolkit for everyday work.</p>
+      <div class="price">$0 <small>/ forever</small></div><div class="note">No payment required</div>
+      <ul><li>Basic and scientific calculations</li><li>Standard unit conversions</li><li>QR code generator</li><li>Basic symbolic calculations</li><li>Basic calculation history</li></ul>
+      <button class="btn" type="button" data-select-plan="free">Continue with Free</button>
+    </article>
+    <article class="plan popular" data-plan-card="plus">
+      <span class="ribbon">POPULAR</span><h2>Plus</h2><p class="desc">More room for personal projects and deeper workflows.</p>
+      <div class="price">$4 <small>/ month</small></div><div class="note">Proposed launch price · Preview only</div>
+      <ul><li>Everything in Free</li><li>Extended calculation history</li><li>Higher AI request allowance</li><li>Save and organise projects</li><li>PDF and CSV exports</li><li>Personal formula library</li></ul>
+      <button class="btn primary" type="button" data-select-plan="plus">Choose Plus</button>
+    </article>
+    <article class="plan" data-plan-card="professional">
+      <h2>Professional</h2><p class="desc">Advanced tools for demanding individual workflows.</p>
+      <div class="price">$8 <small>/ month</small></div><div class="note">Proposed launch price · Preview only</div>
+      <ul><li>Everything in Plus</li><li>Higher AI usage allowance</li><li>Advanced symbolic workspaces</li><li>Cloud-synchronised projects</li><li>Advanced calculation reports</li><li>Live project collaboration</li></ul>
+      <button class="btn" type="button" data-select-plan="professional">Choose Professional</button>
+    </article>
+  </section>
+  <section class="preview" aria-labelledby="membership-title">
+    <div class="preview-head"><div><h2 id="membership-title">Your membership</h2><div class="muted">Manage your selected plan preview on this device.</div></div><span class="status" id="membership-status">Preview mode · No payment</span></div>
+    <div class="details">
+      <div class="detail"><span>Selected plan</span><strong id="current-plan">Free</strong></div>
+      <div class="detail"><span>Price</span><strong id="current-price">$0 / forever</strong></div>
+      <div class="detail"><span>Billing status</span><strong id="current-status">Not subscribed</strong></div>
+    </div>
+    <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Reset to Free</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
+    <p class="warning" id="membership-message" role="status" aria-live="polite">This is a non-payment preview. Selecting a plan only saves a local preference in this browser. No subscription, purchase, premium entitlement or recurring charge is created. Premium feature access is not yet enforced.</p>
+  </section>
+</main>
+<footer class="page footer">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
+<script src="subscriptions.js"></script>
+</body>
+</html>
