@@ -123,7 +123,7 @@ async function dashboard(request,env,uid,url) {
     const body=await request.json().catch(()=>({}));
     let parsed;try{parsed=new URL(String(body.url||""));}catch{return json({error:"Enter a valid HTTPS webhook URL."},400,request.headers.get("Origin"));}
     const host=parsed.hostname.toLowerCase();
-    if(parsed.protocol!=="https:"||parsed.username||parsed.password||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host==="::1"||host==="169.254.169.254")return json({error:"Use a public HTTPS webhook URL. Local and IP-literal destinations are not accepted."},400,request.headers.get("Origin"));
+    if(parsed.protocol!=="https:"||parsed.username||parsed.password||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.startsWith("[")||/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return json({error:"Use a public HTTPS webhook URL. Local and IP-literal destinations are not accepted."},400,request.headers.get("Origin"));
     const events=Array.isArray(body.events)?[...new Set(body.events.filter(x=>EVENTS.includes(x)))]:[];
     if(!events.length)return json({error:"Choose at least one supported event."},400,request.headers.get("Origin"));
     const id=crypto.randomUUID(),secret="whsec_"+randomToken(32),now=Math.floor(Date.now()/1000);
