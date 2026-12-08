@@ -66,22 +66,32 @@ export default {
     ].join(" ");
 
     try {
-      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY), {
+      const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
+        },
         body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1200 }
+          model: "gemini-3.8-flash",
+          system_instruction: systemInstruction,
+          input: prompt,
+          store: false,
+          generation_config: { temperature: 0.2, max_output_tokens: 1200 }
         })
       });
 
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
-        console.error("Gemini request failed", upstream.status);
+        console.error("Gemini request failed", upstream.status, data?.error?.status || "provider_error");
         return response({ error: upstream.status === 429 ? "The AI service is busy. Please try again shortly." : "The AI service could not complete this request." }, upstream.status === 429 ? 429 : 502, origin);
       }
-      const answer = (data.candidates || []).flatMap(c => c.content?.parts || []).map(p => p.text || "").join("\n").trim();
+      const answer = (data.output_text || (data.steps || [])
+        .filter(step => step.type === "model_output")
+        .flatMap(step => step.content || [])
+        .filter(part => part.type === "text")
+        .map(part => part.text || "")
+        .join("\n")).trim();
       if (!answer) return response({ error: "The AI returned an empty answer. Please rephrase your question." }, 502, origin);
       return response({ answer }, 200, origin);
     } catch (error) {
