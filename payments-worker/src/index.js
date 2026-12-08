@@ -163,7 +163,6 @@ async function startCheckout(request, env, user) {
        SELECT COUNT(*) FROM payment_attempts
        WHERE firebase_uid = ?
          AND created_at >= ?
-         AND status IN ('initiating', 'awaiting_confirmation')
      ) < 3`
   ).bind(id, user.uid, body.plan, phone, amount, now, now, user.uid, now - 600).run();
 
@@ -308,7 +307,7 @@ async function handleCallback(request, env, token) {
            (SELECT created_at FROM payment_attempts WHERE id = subscriptions.last_payment_id),
            0
          )`
-    ).bind(attempt.firebase_uid, attempt.plan, now, now + 2592000, attempt.id, receipt, now, attempt.id)
+    ).bind(attempt.firebase_uid, attempt.plan, attempt.created_at, attempt.created_at + 2592000, attempt.id, receipt, now, attempt.id)
   ]);
 
   const confirmed = await env.DB.prepare(
