@@ -24,7 +24,7 @@ The schema uses `CREATE TABLE IF NOT EXISTS`, so it adds only API-platform table
 After deployment, set the resulting Worker URL in the root `api-platform-config.js` file and commit it. The GitHub Pages dashboard then connects to this Worker.
 
 ## Dashboard
-Open `/api-platform.html`, sign in with a verified Zerash account, create/revoke keys, register/disable webhooks and view the monthly API quota.
+Open `/api-platform.html`, sign in with a verified Zerash account, create/revoke keys, register/disable webhooks and view the monthly API quota. The dashboard links to `api-platform-guide.csv`, a spreadsheet-friendly guide for API key handling and webhook setup. Full API keys and webhook signing secrets are shown only once; copy and store them securely when generated.
 
 ## API
 `POST /api/v1/calculate`
@@ -51,5 +51,5 @@ Each delivery includes:
 
 Verify HMAC-SHA256 over `timestamp + "." + raw_request_body` using the endpoint secret. Reject stale timestamps and compare signatures in constant time. Respond with any 2xx status. Failed deliveries retry on the five-minute Cron schedule with exponential backoff, up to eight attempts.
 
-## Important boundaries
-This is an initial sandbox MVP, not a production security certification. Before offering paid public API access, add stronger webhook destination validation against DNS rebinding/private address resolution, endpoint ownership verification, stricter per-key burst rate limiting, delivery inspection UI, request-body limits on every dashboard route, and security testing. Never expose API keys or webhook secrets in logs. Paid access is determined from the existing subscription table; billing/real-money activation is not implemented by this Worker.
+## Security and readiness status
+This is an initial API sandbox MVP, not a production security certification. Dashboard create-key and register-webhook requests are now JSON-only and size-limited; unknown subscription plan labels safely fall back to the Free quota; webhook URLs reject credentials, non-HTTPS schemes, nonstandard ports, common local/reserved hostnames and IP-literal destinations. These checks are useful input hardening, but they do not fully prevent DNS rebinding or a public hostname resolving to a private network. Before production use, add DNS-aware egress protection, endpoint ownership verification, per-key burst rate limiting, delivery inspection/replay controls, stronger secret-at-rest protection, broader request validation, abuse monitoring, and independent security testing. Never expose API keys or webhook secrets in logs. Paid access is determined from the existing subscription table; billing/real-money activation is not implemented by this Worker.
