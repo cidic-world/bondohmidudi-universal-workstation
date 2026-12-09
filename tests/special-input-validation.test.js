@@ -37,6 +37,7 @@ test("date parsing and day arithmetic handle leap days and invalid calendar date
 
 test("age calculation rejects future birthdates and handles month/year rollover", () => {
   assert.deepEqual(v.ageOn("2000-01-31", new Date(2024, 1, 29)), { years:24, months:0, days:29 });
+  assert.deepEqual(v.ageOn("2000-01-31", new Date(2024, 2, 1)), { years:24, months:1, days:1 });
   assert.throws(() => v.ageOn("2030-01-01", new Date(2026, 0, 1)));
 });
 
