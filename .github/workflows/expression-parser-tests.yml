@@ -5,6 +5,8 @@ on:
     paths:
       - "expression-parser.js"
       - "input-validation.js"
+      - "special-input-validation.js"
+      - "tests/special-input-validation.test.js"
       - "tests/input-validation.test.js"
       - "history-renderer.js"
       - "tests/history-renderer.test.js"
@@ -16,8 +18,11 @@ on:
     branches:
       - main
       - "security/**"
+      - "hardening/**"
     paths:
       - "expression-parser.js"
+      - "special-input-validation.js"
+      - "tests/special-input-validation.test.js"
       - "history-renderer.js"
       - "tests/history-renderer.test.js"
       - "script.js"
@@ -39,4 +44,4 @@ jobs:
         with:
           node-version: 22
       - name: Run calculator validation and security regression tests
-        run: node --check script.js && node --check input-validation.js && node --test tests/*.test.js
+        run: node --check script.js && node --check input-validation.js && node --check special-input-validation.js && node --test tests/*.test.js
