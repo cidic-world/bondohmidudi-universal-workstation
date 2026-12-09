@@ -351,6 +351,11 @@ $("sci-btn").addEventListener("click", () => {
   const op = $("sci-operation").value;
   let r, desc;
   try {
+    requireValues([x], ["x"]);
+    if (["pow","nCr","nPr"].includes(op)) requireValues([y], ["y"]);
+    if (["asin","acos"].includes(op) && (x < -1 || x > 1)) throw new Error("x must be between -1 and 1.");
+    if (op === "fact" && (!Number.isInteger(x) || x < 0 || x > 170)) throw new Error("Factorial requires a whole number from 0 to 170.");
+    if (["nCr","nPr"].includes(op) && (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || y > x || x > 170)) throw new Error("Use whole numbers with 0 ≤ y ≤ x ≤ 170.");
     switch (op) {
       case "sin": r = Math.sin(toRad(x)); desc = `sin(${x})`; break;
       case "cos": r = Math.cos(toRad(x)); desc = `cos(${x})`; break;
@@ -436,9 +441,11 @@ $("matrix-op").addEventListener("change", e => {
 });
 $("matrix-btn").addEventListener("click", () => {
   const op = $("matrix-op").value;
-  const v = id => num(id) || 0;
+  const ids = op === "det2" ? ["m00","m01","m10","m11"] : op === "det3" ? ["m00","m01","m02","m10","m11","m12","m20","m21","m22"] : ["m00","m01","m10","m11","n00","n01","n10","n11"];
+  const v = id => num(id);
   let out;
   try {
+    requireValues(ids.map(num), ids);
     if (op === "det2") out = `det(A) = ${v("m00") * v("m11") - v("m01") * v("m10")}`;
     else if (op === "det3") {
       const a=v("m00"),b=v("m01"),c=v("m02"),d=v("m10"),e=v("m11"),f=v("m12"),g=v("m20"),h=v("m21"),i=v("m22");
@@ -448,6 +455,7 @@ $("matrix-btn").addEventListener("click", () => {
       for (let i=0;i<2;i++) for (let j=0;j<2;j++) C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j];
       out = `A×B = [[${C[0][0]}, ${C[0][1]}], [${C[1][0]}, ${C[1][1]}]]`;
     }
+    if (!/\[\[/.test(out) && !Number.isFinite(Number(out.split(" = ").pop()))) throw new Error("Matrix result exceeds the supported numeric range.");
     $("matrix-result").textContent = out;
     addLogEntry("🔢 " + out);
   } catch (err) { $("matrix-result").textContent = "Error: " + err.message; }
@@ -567,6 +575,14 @@ $("elec-btn").addEventListener("click", () => {
   const out = $("elec-result");
   let desc;
   try {
+    const required = { voltage:[a,b], current:[a,b], resistance:[a,b], power:[a,b], threephase:[a,b,c], divider:[a,b,c], battery:[a,b], led:[a,b,c], rc:[a,b] }[mode];
+    if (!required) throw new Error("Choose a valid electrical calculation.");
+    requireValues(required, ["first value","second value","third value"]);
+    if (["current","resistance","battery","rc"].includes(mode) && b === 0) throw new Error("The divisor or load value must be greater than zero.");
+    if (mode === "threephase" && (c < 0 || c > 1)) throw new Error("Power factor must be between 0 and 1.");
+    if (mode === "divider" && (b < 0 || c < 0 || b + c === 0)) throw new Error("Resistances must be non-negative and not both zero.");
+    if (mode === "battery" && (a <= 0 || b <= 0)) throw new Error("Capacity and load must be positive.");
+    if (mode === "led" && (a <= b || c <= 0)) throw new Error("Supply voltage must exceed LED forward voltage and current must be positive.");
     switch (mode) {
       case "voltage": desc = `V = ${a} × ${b} = ${round(a*b)} V`; break;
       case "current": if (b===0) throw new Error("R=0"); desc = `I = ${a}/${b} = ${round(a/b)} A`; break;
@@ -773,25 +789,31 @@ $("fin-btn").addEventListener("click", () => {
   let desc;
   try {
     if (mode === "compound") {
-      if ([p,r,n,t].some(isNaN)) throw new Error("Fill P, r, n, t");
+      requireValues([p,r,n,t], ["P","rate","compounds per year","years"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || t < 0) throw new Error("P and n must be positive; rate and years cannot be negative; n must be a whole number.");
       const A = p * Math.pow(1 + r/n, n*t);
+      if (!Number.isFinite(A)) throw new Error("Result exceeds the supported numeric range.");
       desc = `A = ${round(A,2)}`;
       drawGrowthChart(p, r, n, t);
       $("amort-ui").style.display = "none";
     } else if (mode === "loan") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, r, n");
-      if (r === 0) throw new Error("Rate cannot be 0");
+      requireValues([p,r,n], ["principal","monthly rate","payments"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
+      if (r === 0) throw new Error("Zero-rate loan calculations are not yet supported in this mode.");
       const pow = Math.pow(1+r, n);
       const M = p * r * pow / (pow - 1);
       desc = `Monthly payment = ${round(M,2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "inflation") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, r, years");
-      desc = `Adjusted = ${round(p * Math.pow(1+r, n), 2)}`;
+      requireValues([p,r,n], ["principal","rate","years"]);
+      if (p <= 0 || r <= -1 || n < 0) throw new Error("Principal must be positive, rate must exceed -1, and years cannot be negative.");
+      const adjusted = p * Math.pow(1+r, n);
+      if (!Number.isFinite(adjusted)) throw new Error("Result exceeds the supported numeric range.");
+      desc = `Adjusted = ${round(adjusted, 2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "amort") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, monthly rate, number of payments");
-      if (r === 0) throw new Error("Rate cannot be 0");
+      requireValues([p,r,n], ["principal","monthly rate","payments"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
       const result = buildAmortRows(p, r, n);
       amortState.rows = result.rows;
       amortState.filtered = result.rows;
@@ -858,9 +880,9 @@ $("roi-btn").addEventListener("click", () => {
   const a = num("roi-a"), b = num("roi-b"), c = num("roi-c"), d = num("roi-d");
   let desc;
   try {
-    if (mode === "roi") desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`;
-    else if (mode === "cagr") desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`;
-    else if (mode === "breakeven") desc = `Break-even = ${round(a / (b - c), 2)} units`;
+    if (mode === "roi") { requireValues([a,b], ["initial value","final value"]); if (a === 0) throw new Error("Initial value cannot be zero."); desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`; }
+    else if (mode === "cagr") { requireValues([a,b,c], ["initial value","final value","years"]); if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative."); desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`; }
+    else if (mode === "breakeven") { requireValues([a,b,c], ["fixed cost","selling price","variable cost"]); if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost."); desc = `Break-even = ${round(a / (b - c), 2)} units`; }
     else if (mode === "tax") {
       const income = a, rate = b/100, threshold = c, rate2 = d/100;
       const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
