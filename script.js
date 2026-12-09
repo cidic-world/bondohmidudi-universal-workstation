@@ -1064,42 +1064,38 @@ $("dice-btn").addEventListener("click", () => {
 // 16. DATE & TIME
 // ============================================================
 $("dt-diff").addEventListener("click", () => {
-  const a = new Date($("dt-from").value), b = new Date($("dt-to").value);
-  if (isNaN(a) || isNaN(b)) return $("dt-diff-result").textContent = "Pick two dates";
-  const days = Math.round((b - a) / 86400000);
-  const out = `${Math.abs(days)} days  (${round(Math.abs(days)/365.25, 2)} years)`;
-  $("dt-diff-result").textContent = out;
-  addLogEntry(`📅 ${out}`);
+  try {
+    const days = window.ZerashSpecialInputValidation.daysBetween($("dt-from").value, $("dt-to").value);
+    const out = `${Math.abs(days)} days  (${round(Math.abs(days)/365.25, 2)} years)`;
+    $("dt-diff-result").textContent = out;
+    addLogEntry(`📅 ${out}`);
+  } catch (error) { $("dt-diff-result").textContent = error.message; }
 });
 $("dt-age").addEventListener("click", () => {
-  const b = new Date($("dt-birth").value);
-  if (isNaN(b)) return $("dt-age-result").textContent = "Pick a birthdate";
-  const now = new Date();
-  let years = now.getFullYear() - b.getFullYear();
-  let months = now.getMonth() - b.getMonth();
-  let days = now.getDate() - b.getDate();
-  if (days < 0) { months--; days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
-  if (months < 0) { years--; months += 12; }
-  const out = `Age: ${years} years, ${months} months, ${days} days`;
-  $("dt-age-result").textContent = out;
-  addLogEntry(`📅 ${out}`);
+  try {
+    const age = window.ZerashSpecialInputValidation.ageOn($("dt-birth").value, new Date());
+    const out = `Age: ${age.years} years, ${age.months} months, ${age.days} days`;
+    $("dt-age-result").textContent = out;
+    addLogEntry(`📅 ${out}`);
+  } catch (error) { $("dt-age-result").textContent = error.message; }
 });
 $("dt-shift-btn").addEventListener("click", () => {
-  const base = new Date($("dt-base").value);
-  const shift = parseInt($("dt-shift").value, 10);
-  if (isNaN(base) || isNaN(shift)) return $("dt-shift-result").textContent = "Pick date and shift";
-  base.setDate(base.getDate() + shift);
-  const out = base.toISOString().split("T")[0];
-  $("dt-shift-result").textContent = out;
-  addLogEntry(`📅 ${out}`);
+  try {
+    const out = window.ZerashSpecialInputValidation.addDays($("dt-base").value, $("dt-shift").value);
+    $("dt-shift-result").textContent = out;
+    addLogEntry(`📅 ${out}`);
+  } catch (error) { $("dt-shift-result").textContent = error.message; }
 });
 $("tz-btn").addEventListener("click", () => {
-  const zones = $("tz-list").value.split(",").map(z => z.trim()).filter(Boolean);
-  const lines = zones.map(z => {
-    try { return `${z}: ${new Intl.DateTimeFormat("en-GB", { timeZone: z, timeStyle:"medium", dateStyle:"medium" }).format(new Date())}`; }
-    catch { return `${z}: invalid zone`; }
-  });
-  $("tz-result").textContent = lines.join("\n");
+  try {
+    const zones = window.ZerashSpecialInputValidation.validateTimeZones($("tz-list").value);
+    const now = new Date();
+    const lines = zones.map(z => {
+      try { return `${z}: ${new Intl.DateTimeFormat("en-GB", { timeZone: z, timeStyle:"medium", dateStyle:"medium" }).format(now)}`; }
+      catch { return `${z}: invalid zone`; }
+    });
+    $("tz-result").textContent = lines.join("\n");
+  } catch (error) { $("tz-result").textContent = error.message; }
 });
 
 // ============================================================
@@ -2741,16 +2737,19 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
   function drawPlot() {
     const canvas = $n("plot-canvas");
     if (!canvas) return;
-    const fx = $n("plot-fx").value.trim();
-    const xmin = parseFloat($n("plot-xmin").value);
-    const xmax = parseFloat($n("plot-xmax").value);
-    const samples = Math.max(50, Math.min(2000, parseInt($n("plot-samples").value, 10)));
-    const paramName = $n("plot-param").value.trim() || "a";
-    const paramVal = parseFloat($n("plot-param-slider").value);
     const status = $n("plot-status");
-
-    if (!fx) { status.textContent = "Enter a function."; return; }
-    if (!(xmax > xmin)) { status.textContent = "x max must be > x min."; return; }
+    let plotConfig;
+    try {
+      plotConfig = window.ZerashSpecialInputValidation.validatePlot({
+        expression: $n("plot-fx").value,
+        xmin: $n("plot-xmin").value,
+        xmax: $n("plot-xmax").value,
+        samples: $n("plot-samples").value,
+        parameter: $n("plot-param").value,
+        parameterValue: $n("plot-param-slider").value
+      });
+    } catch (error) { status.textContent = error.message; return; }
+    const { expression: fx, xmin, xmax, samples, parameter: paramName, parameterValue: paramVal } = plotConfig;
 
     // Compile with mathjs for speed
     let compiled;
@@ -3346,6 +3345,19 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     const status = $a("p3d-status");
     const container = $a("p3d-container");
     if (!container) return;
+    let surfaceConfig;
+    try {
+      surfaceConfig = window.ZerashSpecialInputValidation.validateSurface({
+        expression: $a("p3d-f").value,
+        xmin: $a("p3d-xmin").value,
+        xmax: $a("p3d-xmax").value,
+        ymin: $a("p3d-ymin").value,
+        ymax: $a("p3d-ymax").value,
+        steps: $a("p3d-steps").value
+      });
+    } catch (error) { status.textContent = error.message; return; }
+    const { expression: fExpr, xmin, xmax, ymin, ymax, steps: N } = surfaceConfig;
+    const colorInput = $a("p3d-color").value || "blue";
     try {
       status.textContent = "Loading Three.js...";
       await load3D();
@@ -3353,15 +3365,6 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
       status.textContent = "Failed to load 3D library (offline?).";
       return;
     }
-    const fExpr = $a("p3d-f").value.trim();
-    const xmin = parseFloat($a("p3d-xmin").value);
-    const xmax = parseFloat($a("p3d-xmax").value);
-    const ymin = parseFloat($a("p3d-ymin").value);
-    const ymax = parseFloat($a("p3d-ymax").value);
-    const N = Math.max(5, Math.min(120, parseInt($a("p3d-steps").value, 10)));
-    const colorInput = $a("p3d-color").value || "blue";
-
-    if (!fExpr) return;
     let compiled;
     try { compiled = math.compile(fExpr); }
     catch (e) { status.textContent = "Parse error: " + e.message; return; }
@@ -3377,12 +3380,19 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
         let z;
         try { z = compiled.evaluate({ x, y }); }
         catch { z = NaN; }
-        if (typeof z !== "number" || !isFinite(z)) z = 0;
+        if (typeof z !== "number" || !Number.isFinite(z)) z = NaN;
         row.push({ x, y, z });
-        if (z < zmin) zmin = z;
-        if (z > zmax) zmax = z;
+        if (Number.isFinite(z)) {
+          if (z < zmin) zmin = z;
+          if (z > zmax) zmax = z;
+        }
       }
       grid.push(row);
+    }
+
+    if (!Number.isFinite(zmin) || !Number.isFinite(zmax)) {
+      status.textContent = "No valid surface samples in the selected range.";
+      return;
     }
 
     // Build geometry
@@ -3392,6 +3402,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     for (let i = 0; i < N; i++) {
       for (let j = 0; j < N; j++) {
         const p00 = grid[i][j], p10 = grid[i+1][j], p11 = grid[i+1][j+1], p01 = grid[i][j+1];
+        if (![p00, p10, p11, p01].every(p => Number.isFinite(p.z))) continue;
         const t = (z) => (z - zmin) / (zmax - zmin || 1);
         // Two triangles per quad
         const quad = [p00, p10, p11, p00, p11, p01];
@@ -4256,6 +4267,28 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
 
     let currentFile = null;
     let stream = null;
+    let previewUrl = null;
+
+    async function setCurrentFile(file) {
+      try {
+        window.ZerashSpecialInputValidation.validateImageFile(file);
+        if (typeof createImageBitmap === "function") {
+          const bitmap = await createImageBitmap(file);
+          try { window.ZerashSpecialInputValidation.validateImageDimensions(bitmap.width, bitmap.height); }
+          finally { bitmap.close(); }
+        }
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        currentFile = file;
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        previewWrap.style.display = "block";
+        videoWrap.style.display = "none";
+        status.textContent = "Image loaded: " + file.name;
+      } catch (error) {
+        currentFile = null;
+        status.textContent = error.message;
+      }
+    }
 
     // -- Camera --
     $o("ocr-cam").addEventListener("click", async () => {
@@ -4279,12 +4312,9 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
       canvas.height = video.videoHeight;
       canvas.getContext("2d").drawImage(video, 0, 0);
       canvas.toBlob(blob => {
-        currentFile = new File([blob], "snap.png", { type: "image/png" });
-        preview.src = URL.createObjectURL(blob);
-        previewWrap.style.display = "block";
-        videoWrap.style.display = "none";
+        if (!blob) { status.textContent = "Could not capture the camera image."; return; }
+        setCurrentFile(new File([blob], "snap.png", { type: "image/png" }));
         if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-        status.textContent = "Snapshot captured. Click Recognize.";
       }, "image/png");
     });
 
@@ -4293,17 +4323,15 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     filePlain.addEventListener("change", e => {
       const f = e.target.files[0];
       if (!f) return;
-      currentFile = f;
-      preview.src = URL.createObjectURL(f);
-      previewWrap.style.display = "block";
-      videoWrap.style.display = "none";
-      status.textContent = "Image loaded: " + f.name;
+      setCurrentFile(f);
+      e.target.value = "";
     });
 
     // -- Clear --
     $o("ocr-clear").addEventListener("click", () => {
       currentFile = null;
-      preview.src = "";
+      if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+      preview.removeAttribute("src");
       previewWrap.style.display = "none";
       videoWrap.style.display = "none";
       rawTa.value = "";
@@ -4317,6 +4345,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
     $o("ocr-run").addEventListener("click", async () => {
       if (!currentFile) return toastMsg("Load or snap an image first");
       try {
+        window.ZerashSpecialInputValidation.validateImageFile(currentFile);
         status.textContent = "Loading Tesseract...";
         if (!window.Tesseract) {
           await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js");
@@ -4335,6 +4364,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
         });
 
         const text = (result?.data?.text || "").trim();
+        if (!text) throw new Error("No readable text was found. Try a clearer, well-lit image.");
         rawTa.value = text;
         const cleaned = normalizeMathText(text);
         cleanedTa.value = cleaned;
