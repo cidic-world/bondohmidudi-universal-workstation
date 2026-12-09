@@ -26,45 +26,14 @@ function toast(msg, ms = 2200) {
 // ============================================================
 // SAFE EXPRESSION PARSER
 // ============================================================
+// The parser is loaded from expression-parser.js before this file.
+// Keep this wrapper so existing calculator event handlers remain unchanged.
 function evaluateExpression(input) {
-  let s = String(input).trim().toLowerCase();
-  if (!s) throw new Error("Empty expression");
-
-  s = s.replace(/\bpi\b/g, "(" + Math.PI + ")");
-  s = s.replace(/\be\b/g, "(" + Math.E + ")");
-  s = s.replace(/\bphi\b/g, "(" + ((1 + Math.sqrt(5)) / 2) + ")");
-  s = s.replace(/\bg\b/g, "(9.80665)");
-  s = s.replace(/\bc\b/g, "(299792458)");
-
-  s = s.replace(/(\d+(?:\.\d+)?)\s*km\b/g, (_, n) => "(" + (parseFloat(n) * 1000) + ")");
-  s = s.replace(/(\d+(?:\.\d+)?)\s*cm\b/g, (_, n) => "(" + (parseFloat(n) / 100) + ")");
-  s = s.replace(/(\d+(?:\.\d+)?)\s*mm\b/g, (_, n) => "(" + (parseFloat(n) / 1000) + ")");
-  s = s.replace(/(\d+(?:\.\d+)?)\s*kg\b/g, (_, n) => "(" + (parseFloat(n)) + ")");
-  s = s.replace(/(\d+(?:\.\d+)?)\s*g\b/g,  (_, n) => "(" + (parseFloat(n) / 1000) + ")");
-  s = s.replace(/(\d+(?:\.\d+)?)\s*m\b/g,  (_, n) => "(" + (parseFloat(n)) + ")");
-
-  s = s.replace(/\bsin\(/g, "Math.sin(_rad(");
-  s = s.replace(/\bcos\(/g, "Math.cos(_rad(");
-  s = s.replace(/\btan\(/g, "Math.tan(_rad(");
-  s = s.replace(/\bln\(/g,  "Math.log(");
-  s = s.replace(/\blog\(/g, "Math.log10(");
-  s = s.replace(/\bsqrt\(/g, "Math.sqrt(");
-  s = s.replace(/\babs\(/g, "Math.abs(");
-  s = s.replace(/\bexp\(/g, "Math.exp(");
-
-  const open = (s.match(/\(/g) || []).length;
-  const close = (s.match(/\)/g) || []).length;
-  if (open > close) s += ")".repeat(open - close);
-
-  const cleaned = s.replace(/Math\./g, "").replace(/_rad/g, "");
-  if (/[a-z]/i.test(cleaned)) throw new Error("Invalid characters");
-
-  s = s.replace(/\^/g, "**");
-  const _rad = deg => deg * Math.PI / 180;
-  const fn = new Function("Math", "_rad", "return (" + s + ");");
-  const result = fn(Math, _rad);
-  if (typeof result !== "number" || !isFinite(result)) throw new Error("Not finite");
-  return result;
+  if (!window.ZerashExpressionParser ||
+      typeof window.ZerashExpressionParser.evaluate !== "function") {
+    throw new Error("Expression parser is unavailable. Reload the workstation.");
+  }
+  return window.ZerashExpressionParser.evaluate(input);
 }
 
 // ============================================================
