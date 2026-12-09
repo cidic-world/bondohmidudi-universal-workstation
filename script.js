@@ -4,7 +4,9 @@
 // UTILITIES
 // ============================================================
 const $ = id => document.getElementById(id);
-const num = id => parseFloat($(id).value);
+const num = id => window.ZerashInputValidation.readNumber($(id).value);
+const integer = id => window.ZerashInputValidation.readInteger($(id).value);
+const requireValues = (values, labels) => window.ZerashInputValidation.requireFinite(values, labels);
 const round = (v, p = 6) => {
   if (!isFinite(v)) return v;
   const m = Math.pow(10, p);
@@ -296,7 +298,7 @@ function computeBasic() {
   const a = num("calc-num1"), b = num("calc-num2");
   const op = $("calc-operation").value;
   const out = $("calc-result");
-  if (isNaN(a) || isNaN(b)) { out.textContent = "Result window"; return null; }
+  if (![a,b].every(Number.isFinite)) { out.textContent = "Enter two valid numbers."; return null; }
   let r, sign;
   if (op === "add") { r = a + b; sign = "+"; }
   else if (op === "subtract") { r = a - b; sign = "−"; }
@@ -385,8 +387,10 @@ document.querySelectorAll("[data-const]").forEach(btn => {
 // ============================================================
 $("stat-btn").addEventListener("click", () => {
   const raw = $("stat-input").value;
-  const data = raw.split(/[\s,;\n]+/).map(Number).filter(n => !isNaN(n));
-  if (!data.length) return $("stat-result").textContent = "No numbers found.";
+  const tokens = raw.trim() ? raw.trim().split(/[\s,;\n]+/) : [];
+  const data = tokens.map(Number);
+  if (!data.length || data.some(n => !Number.isFinite(n))) return $("stat-result").textContent = "Enter only valid finite numbers, separated by spaces or commas.";
+  if (data.length > 10000) return $("stat-result").textContent = "Please limit the dataset to 10,000 values.";
   const n = data.length;
   const sorted = [...data].sort((a, b) => a - b);
   const sum = data.reduce((a, b) => a + b, 0);
@@ -457,16 +461,25 @@ $("base-convert").addEventListener("click", () => {
   const raw = $("base-input").value.trim();
   const out = $("base-result");
   try {
+    if (!raw || ![2,8,10,16].includes(from)) throw new Error("Choose a supported base and enter a value.");
+    const validDigits = from === 2 ? /^[01]+$/ : from === 8 ? /^[0-7]+$/ : from === 10 ? /^\d+$/ : /^[0-9a-f]+$/i;
+    if (!validDigits.test(raw)) throw new Error("The value contains digits not valid for base " + from);
     const dec = parseInt(raw, from);
-    if (isNaN(dec)) throw new Error("Invalid value for base " + from);
+    if (!Number.isSafeInteger(dec)) throw new Error("Value exceeds the safe integer range.");
     out.textContent = `Decimal: ${dec}\nBinary:  ${dec.toString(2)}\nOctal:   ${dec.toString(8)}\nHexadecimal: ${dec.toString(16).toUpperCase()}`;
     addLogEntry(`💻 Base${from} ${raw} → dec ${dec}`);
   } catch (err) { out.textContent = "Error: " + err.message; }
 });
 $("bit-btn").addEventListener("click", () => {
-  const a = parseInt($("bit-a").value, 10), b = parseInt($("bit-b").value, 10);
+  const a = integer("bit-a"), b = integer("bit-b");
   const op = $("bit-op").value;
   let r;
+  if (![a,b].every(Number.isSafeInteger) || a < -2147483648 || a > 4294967295 ||
+      (op !== "not" && (b < -2147483648 || b > 4294967295)) ||
+      (["shl","shr"].includes(op) && (b < 0 || b > 31))) {
+    $("bit-result").textContent = "Enter valid 32-bit integers; shift counts must be 0–31.";
+    return;
+  }
   switch (op) {
     case "and": r = a & b; break;
     case "or":  r = a | b; break;
@@ -920,7 +933,7 @@ $("arch-btn").addEventListener("click", () => {
 // ============================================================
 $("roof-btn").addEventListener("click", () => {
   const rise = num("roof-rise"), run = num("roof-run");
-  if (isNaN(rise) || isNaN(run) || run === 0) return $("roof-result").textContent = "Enter rise and run";
+  if (![rise,run].every(Number.isFinite) || rise < 0 || run <= 0) return $("roof-result").textContent = "Enter a non-negative rise and a positive run.";
   const angle = Math.atan(rise / run) * 180 / Math.PI;
   const slope = (rise / run) * 100;
   const rafter = Math.hypot(rise, run);
@@ -933,8 +946,10 @@ $("roof-btn").addEventListener("click", () => {
 // 14. ESTIMATOR
 // ============================================================
 $("est-btn").addEventListener("click", () => {
-  const L = num("est-len"), W = num("est-wid"), C = num("est-cov"), coats = num("est-coats") || 2;
-  if ([L,W,C].some(isNaN)) return $("est-result").textContent = "Fill length, width, coverage";
+  const L = num("est-len"), W = num("est-wid"), C = num("est-cov");
+  const coats = $("est-coats").value.trim() === "" ? 2 : num("est-coats");
+  if (![L,W,C,coats].every(Number.isFinite) || L <= 0 || W <= 0 || C <= 0 || coats <= 0 || !Number.isInteger(coats) || coats > 100)
+    return $("est-result").textContent = "Enter positive dimensions and coverage, and 1–100 whole coats.";
   const area = L * W, total = area * coats, units = Math.ceil(total / C);
   const out = `Area = ${round(area,2)} m² × ${coats} coat(s) = ${round(total,2)} m² → ${units} unit(s) needed`;
   $("est-result").textContent = out;
@@ -945,14 +960,19 @@ $("est-btn").addEventListener("click", () => {
 // 15. RANDOM / PASSWORD / DICE
 // ============================================================
 $("rnd-btn").addEventListener("click", () => {
-  const min = parseInt($("rnd-min").value, 10), max = parseInt($("rnd-max").value, 10);
-  if (isNaN(min) || isNaN(max) || min >= max) return $("rnd-result").textContent = "Bad range";
+  const min = integer("rnd-min"), max = integer("rnd-max");
+  if (![min,max].every(Number.isSafeInteger) || min >= max || min < -2147483648 || max > 2147483647)
+    return $("rnd-result").textContent = "Enter whole-number bounds in the supported 32-bit range, with minimum below maximum.";
   const v = Math.floor(Math.random() * (max - min + 1)) + min;
   $("rnd-result").textContent = `${v}`;
   addLogEntry(`🎲 Random ${min}..${max} → ${v}`);
 });
 $("pwd-btn").addEventListener("click", () => {
-  const len = parseInt($("pwd-len").value, 10), count = parseInt($("pwd-count").value, 10);
+  const len = integer("pwd-len"), count = integer("pwd-count");
+  if (!Number.isSafeInteger(len) || len < 8 || len > 128 || !Number.isSafeInteger(count) || count < 1 || count > 20) {
+    $("pwd-result").textContent = "Choose a password length of 8–128 and a count of 1–20.";
+    return;
+  }
   let pool = "";
   if ($("pwd-upper").checked) pool += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   if ($("pwd-lower").checked) pool += "abcdefghijklmnopqrstuvwxyz";
@@ -971,8 +991,11 @@ $("pwd-btn").addEventListener("click", () => {
   addLogEntry(`🔐 Generated ${count} passwords`);
 });
 $("dice-btn").addEventListener("click", () => {
-  const n = parseInt($("dice-count").value, 10) || 1;
-  const s = parseInt($("dice-sides").value, 10) || 6;
+  const n = integer("dice-count"), s = integer("dice-sides");
+  if (!Number.isSafeInteger(n) || !Number.isSafeInteger(s) || n < 1 || n > 100 || s < 2 || s > 1000000) {
+    $("dice-result").textContent = "Choose 1–100 dice and 2–1,000,000 sides.";
+    return;
+  }
   const rolls = Array.from({length:n}, () => Math.floor(Math.random()*s)+1);
   const sum = rolls.reduce((a,b)=>a+b,0);
   $("dice-result").textContent = `${rolls.join(" + ")}  = ${sum}`;
@@ -1082,7 +1105,8 @@ $("tm-start").addEventListener("click", () => {
 // ============================================================
 $("fuel-btn").addEventListener("click", () => {
   const d = num("fuel-dist"), e = num("fuel-eff"), p = num("fuel-price");
-  if ([d,e,p].some(isNaN) || e === 0) return $("fuel-result").textContent = "Fill distance, efficiency, price";
+  if (![d,e,p].every(Number.isFinite) || d < 0 || e <= 0 || p < 0)
+    return $("fuel-result").textContent = "Enter non-negative distance and price, and positive fuel efficiency.";
   const liters = d / e, cost = liters * p;
   const out = `Fuel needed: ${round(liters,2)} L  →  Cost: ${round(cost,2)}`;
   $("fuel-result").textContent = out;
