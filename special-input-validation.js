@@ -3,7 +3,7 @@
   "use strict";
 
   function finiteNumber(value, label) {
-    if (value === "" || value === null || value === undefined) throw new Error(label + " is required.");
+    if (value === null || value === undefined || String(value).trim() === "") throw new Error(label + " is required.");
     const n = Number(value);
     if (!Number.isFinite(n)) throw new Error(label + " must be a finite number.");
     return n;
@@ -32,7 +32,7 @@
     if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(parameter)) {
       throw new Error("Parameter name must start with a letter and contain only letters, numbers or underscores.");
     }
-    if (parameter.toLowerCase() === "x" || ["pi", "e", "i", "true", "false"].includes(parameter.toLowerCase())) {
+    if (["x", "pi", "e", "i", "true", "false", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "sqrt", "log", "ln", "abs", "exp", "min", "max", "pow"].includes(parameter.toLowerCase())) {
       throw new Error("Choose a parameter name other than x or a reserved constant.");
     }
     const parameterValue = finiteNumber(config.parameterValue, "Parameter value");
