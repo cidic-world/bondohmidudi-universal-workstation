@@ -111,16 +111,19 @@
     if (dateStamp(birth) > Date.UTC(today.year, today.month - 1, today.day)) {
       throw new Error("Birthdate cannot be in the future.");
     }
-    let years = today.year - birth.year;
-    let months = today.month - birth.month;
-    let days = today.day - birth.day;
-    if (days < 0) {
-      months--;
-      const priorMonthLastDay = new Date(Date.UTC(today.year, today.month - 1, 0)).getUTCDate();
-      days += priorMonthLastDay;
+    let totalMonths = (today.year - birth.year) * 12 + (today.month - birth.month);
+    const candidateYear = birth.year + Math.floor((birth.month - 1 + totalMonths) / 12);
+    const candidateMonth = ((birth.month - 1 + totalMonths) % 12) + 1;
+    const candidateDay = Math.min(birth.day, new Date(Date.UTC(candidateYear, candidateMonth, 0)).getUTCDate());
+    if (Date.UTC(candidateYear, candidateMonth - 1, candidateDay) > Date.UTC(today.year, today.month - 1, today.day)) {
+      totalMonths--;
     }
-    if (months < 0) { years--; months += 12; }
-    return { years, months, days };
+    const anniversaryYear = birth.year + Math.floor((birth.month - 1 + totalMonths) / 12);
+    const anniversaryMonth = ((birth.month - 1 + totalMonths) % 12) + 1;
+    const anniversaryDay = Math.min(birth.day, new Date(Date.UTC(anniversaryYear, anniversaryMonth, 0)).getUTCDate());
+    const days = Math.round((Date.UTC(today.year, today.month - 1, today.day) -
+      Date.UTC(anniversaryYear, anniversaryMonth - 1, anniversaryDay)) / 86400000);
+    return { years: Math.floor(totalMonths / 12), months: totalMonths % 12, days };
   }
 
   function validateTimeZones(value) {
