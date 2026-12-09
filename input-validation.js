@@ -8,7 +8,7 @@
   }
   function readInteger(value) {
     const raw = String(value == null ? "" : value).trim();
-    if (!/^[+-]?\\d+$/.test(raw)) return NaN;
+    if (!/^[+-]?\d+$/.test(raw)) return NaN;
     const parsed = Number(raw);
     return Number.isSafeInteger(parsed) ? parsed : NaN;
   }
