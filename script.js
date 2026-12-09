@@ -4,7 +4,9 @@
 // UTILITIES
 // ============================================================
 const $ = id => document.getElementById(id);
-const num = id => parseFloat($(id).value);
+const num = id => window.ZerashInputValidation.readNumber($(id).value);
+const integer = id => window.ZerashInputValidation.readInteger($(id).value);
+const requireValues = (values, labels) => window.ZerashInputValidation.requireFinite(values, labels);
 const round = (v, p = 6) => {
   if (!isFinite(v)) return v;
   const m = Math.pow(10, p);
@@ -296,7 +298,7 @@ function computeBasic() {
   const a = num("calc-num1"), b = num("calc-num2");
   const op = $("calc-operation").value;
   const out = $("calc-result");
-  if (isNaN(a) || isNaN(b)) { out.textContent = "Result window"; return null; }
+  if (![a,b].every(Number.isFinite)) { out.textContent = "Enter two valid numbers."; return null; }
   let r, sign;
   if (op === "add") { r = a + b; sign = "+"; }
   else if (op === "subtract") { r = a - b; sign = "−"; }
@@ -349,6 +351,11 @@ $("sci-btn").addEventListener("click", () => {
   const op = $("sci-operation").value;
   let r, desc;
   try {
+    requireValues([x], ["x"]);
+    if (["pow","nCr","nPr"].includes(op)) requireValues([y], ["y"]);
+    if (["asin","acos"].includes(op) && (x < -1 || x > 1)) throw new Error("x must be between -1 and 1.");
+    if (op === "fact" && (!Number.isInteger(x) || x < 0 || x > 170)) throw new Error("Factorial requires a whole number from 0 to 170.");
+    if (["nCr","nPr"].includes(op) && (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || y > x || x > 170)) throw new Error("Use whole numbers with 0 ≤ y ≤ x ≤ 170.");
     switch (op) {
       case "sin": r = Math.sin(toRad(x)); desc = `sin(${x})`; break;
       case "cos": r = Math.cos(toRad(x)); desc = `cos(${x})`; break;
@@ -385,8 +392,10 @@ document.querySelectorAll("[data-const]").forEach(btn => {
 // ============================================================
 $("stat-btn").addEventListener("click", () => {
   const raw = $("stat-input").value;
-  const data = raw.split(/[\s,;\n]+/).map(Number).filter(n => !isNaN(n));
-  if (!data.length) return $("stat-result").textContent = "No numbers found.";
+  const tokens = raw.trim() ? raw.trim().split(/[\s,;\n]+/) : [];
+  const data = tokens.map(Number);
+  if (!data.length || data.some(n => !Number.isFinite(n))) return $("stat-result").textContent = "Enter only valid finite numbers, separated by spaces or commas.";
+  if (data.length > 10000) return $("stat-result").textContent = "Please limit the dataset to 10,000 values.";
   const n = data.length;
   const sorted = [...data].sort((a, b) => a - b);
   const sum = data.reduce((a, b) => a + b, 0);
@@ -432,9 +441,11 @@ $("matrix-op").addEventListener("change", e => {
 });
 $("matrix-btn").addEventListener("click", () => {
   const op = $("matrix-op").value;
-  const v = id => num(id) || 0;
+  const ids = op === "det2" ? ["m00","m01","m10","m11"] : op === "det3" ? ["m00","m01","m02","m10","m11","m12","m20","m21","m22"] : ["m00","m01","m10","m11","n00","n01","n10","n11"];
+  const v = id => num(id);
   let out;
   try {
+    requireValues(ids.map(num), ids);
     if (op === "det2") out = `det(A) = ${v("m00") * v("m11") - v("m01") * v("m10")}`;
     else if (op === "det3") {
       const a=v("m00"),b=v("m01"),c=v("m02"),d=v("m10"),e=v("m11"),f=v("m12"),g=v("m20"),h=v("m21"),i=v("m22");
@@ -444,6 +455,7 @@ $("matrix-btn").addEventListener("click", () => {
       for (let i=0;i<2;i++) for (let j=0;j<2;j++) C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j];
       out = `A×B = [[${C[0][0]}, ${C[0][1]}], [${C[1][0]}, ${C[1][1]}]]`;
     }
+    if (!/\[\[/.test(out) && !Number.isFinite(Number(out.split(" = ").pop()))) throw new Error("Matrix result exceeds the supported numeric range.");
     $("matrix-result").textContent = out;
     addLogEntry("🔢 " + out);
   } catch (err) { $("matrix-result").textContent = "Error: " + err.message; }
@@ -457,16 +469,25 @@ $("base-convert").addEventListener("click", () => {
   const raw = $("base-input").value.trim();
   const out = $("base-result");
   try {
+    if (!raw || ![2,8,10,16].includes(from)) throw new Error("Choose a supported base and enter a value.");
+    const validDigits = from === 2 ? /^[01]+$/ : from === 8 ? /^[0-7]+$/ : from === 10 ? /^\d+$/ : /^[0-9a-f]+$/i;
+    if (!validDigits.test(raw)) throw new Error("The value contains digits not valid for base " + from);
     const dec = parseInt(raw, from);
-    if (isNaN(dec)) throw new Error("Invalid value for base " + from);
+    if (!Number.isSafeInteger(dec)) throw new Error("Value exceeds the safe integer range.");
     out.textContent = `Decimal: ${dec}\nBinary:  ${dec.toString(2)}\nOctal:   ${dec.toString(8)}\nHexadecimal: ${dec.toString(16).toUpperCase()}`;
     addLogEntry(`💻 Base${from} ${raw} → dec ${dec}`);
   } catch (err) { out.textContent = "Error: " + err.message; }
 });
 $("bit-btn").addEventListener("click", () => {
-  const a = parseInt($("bit-a").value, 10), b = parseInt($("bit-b").value, 10);
+  const a = integer("bit-a"), b = integer("bit-b");
   const op = $("bit-op").value;
   let r;
+  if (![a,b].every(Number.isSafeInteger) || a < -2147483648 || a > 4294967295 ||
+      (op !== "not" && (b < -2147483648 || b > 4294967295)) ||
+      (["shl","shr"].includes(op) && (b < 0 || b > 31))) {
+    $("bit-result").textContent = "Enter valid 32-bit integers; shift counts must be 0–31.";
+    return;
+  }
   switch (op) {
     case "and": r = a & b; break;
     case "or":  r = a | b; break;
@@ -554,6 +575,14 @@ $("elec-btn").addEventListener("click", () => {
   const out = $("elec-result");
   let desc;
   try {
+    const required = { voltage:[a,b], current:[a,b], resistance:[a,b], power:[a,b], threephase:[a,b,c], divider:[a,b,c], battery:[a,b], led:[a,b,c], rc:[a,b] }[mode];
+    if (!required) throw new Error("Choose a valid electrical calculation.");
+    requireValues(required, ["first value","second value","third value"]);
+    if (["current","resistance","battery","rc"].includes(mode) && b === 0) throw new Error("The divisor or load value must be greater than zero.");
+    if (mode === "threephase" && (c < 0 || c > 1)) throw new Error("Power factor must be between 0 and 1.");
+    if (mode === "divider" && (b < 0 || c < 0 || b + c === 0)) throw new Error("Resistances must be non-negative and not both zero.");
+    if (mode === "battery" && (a <= 0 || b <= 0)) throw new Error("Capacity and load must be positive.");
+    if (mode === "led" && (a <= b || c <= 0)) throw new Error("Supply voltage must exceed LED forward voltage and current must be positive.");
     switch (mode) {
       case "voltage": desc = `V = ${a} × ${b} = ${round(a*b)} V`; break;
       case "current": if (b===0) throw new Error("R=0"); desc = `I = ${a}/${b} = ${round(a/b)} A`; break;
@@ -760,25 +789,31 @@ $("fin-btn").addEventListener("click", () => {
   let desc;
   try {
     if (mode === "compound") {
-      if ([p,r,n,t].some(isNaN)) throw new Error("Fill P, r, n, t");
+      requireValues([p,r,n,t], ["P","rate","compounds per year","years"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || t < 0) throw new Error("P and n must be positive; rate and years cannot be negative; n must be a whole number.");
       const A = p * Math.pow(1 + r/n, n*t);
+      if (!Number.isFinite(A)) throw new Error("Result exceeds the supported numeric range.");
       desc = `A = ${round(A,2)}`;
       drawGrowthChart(p, r, n, t);
       $("amort-ui").style.display = "none";
     } else if (mode === "loan") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, r, n");
-      if (r === 0) throw new Error("Rate cannot be 0");
+      requireValues([p,r,n], ["principal","monthly rate","payments"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
+      if (r === 0) throw new Error("Zero-rate loan calculations are not yet supported in this mode.");
       const pow = Math.pow(1+r, n);
       const M = p * r * pow / (pow - 1);
       desc = `Monthly payment = ${round(M,2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "inflation") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, r, years");
-      desc = `Adjusted = ${round(p * Math.pow(1+r, n), 2)}`;
+      requireValues([p,r,n], ["principal","rate","years"]);
+      if (p <= 0 || r <= -1 || n < 0) throw new Error("Principal must be positive, rate must exceed -1, and years cannot be negative.");
+      const adjusted = p * Math.pow(1+r, n);
+      if (!Number.isFinite(adjusted)) throw new Error("Result exceeds the supported numeric range.");
+      desc = `Adjusted = ${round(adjusted, 2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "amort") {
-      if ([p,r,n].some(isNaN)) throw new Error("Fill P, monthly rate, number of payments");
-      if (r === 0) throw new Error("Rate cannot be 0");
+      requireValues([p,r,n], ["principal","monthly rate","payments"]);
+      if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
       const result = buildAmortRows(p, r, n);
       amortState.rows = result.rows;
       amortState.filtered = result.rows;
@@ -793,7 +828,8 @@ $("fin-btn").addEventListener("click", () => {
       desc = `Monthly payment = ${round(result.monthlyPayment,2)}   (searchable below)`;
     } else if (mode === "fire") {
       const target = t;
-      if ([p,r,n,target].some(isNaN)) throw new Error("Fill all 4 fields");
+      requireValues([p,r,n,target], ["current balance","monthly rate","monthly contribution","target"]);
+      if (p < 0 || r < -1 || n < 0 || target <= 0) throw new Error("Balances and contributions cannot be negative; rate must exceed -1 and target must be positive.");
       let bal = p, months = 0;
       while (bal < target && months < 1200) { bal = bal * (1 + r) + n; months++; }
       desc = months >= 1200 ? "Target not reached in 100 years." :
@@ -845,10 +881,21 @@ $("roi-btn").addEventListener("click", () => {
   const a = num("roi-a"), b = num("roi-b"), c = num("roi-c"), d = num("roi-d");
   let desc;
   try {
-    if (mode === "roi") desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`;
-    else if (mode === "cagr") desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`;
-    else if (mode === "breakeven") desc = `Break-even = ${round(a / (b - c), 2)} units`;
-    else if (mode === "tax") {
+    if (mode === "roi") {
+      requireValues([a,b], ["initial value","final value"]);
+      if (a === 0) throw new Error("Initial value cannot be zero.");
+      desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`;
+    } else if (mode === "cagr") {
+      requireValues([a,b,c], ["initial value","final value","years"]);
+      if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative.");
+      desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`;
+    } else if (mode === "breakeven") {
+      requireValues([a,b,c], ["fixed cost","selling price","variable cost"]);
+      if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost.");
+      desc = `Break-even = ${round(a / (b - c), 2)} units`;
+    } else if (mode === "tax") {
+      requireValues([a,b,c,d], ["income","first tax rate","threshold","second tax rate"]);
+      if (a < 0 || c < 0 || b < 0 || b > 100 || d < 0 || d > 100) throw new Error("Income and threshold must be non-negative; tax rates must be 0–100%.");
       const income = a, rate = b/100, threshold = c, rate2 = d/100;
       const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
       desc = `Tax ≈ ${round(tax, 2)}  (net ${round(income - tax, 2)})`;
@@ -857,7 +904,6 @@ $("roi-btn").addEventListener("click", () => {
     addLogEntry(`📊 ${desc}`);
   } catch (err) { $("roi-result").textContent = "Error: " + err.message; }
 });
-
 // ============================================================
 // 12. ARCHITECTURAL
 // ============================================================
@@ -880,47 +926,69 @@ $("arch-btn").addEventListener("click", () => {
   const a = num("arch-a"), b = num("arch-b"), c = num("arch-c");
   let desc;
   try {
-    if (mode === "pythag") desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))}`;
-    else if (mode === "volume") desc = `Volume = ${a} × ${b} × ${c} = ${round(a*b*c, 4)} m³`;
-    else if (mode === "stairs") {
-      const maxRiser = (!isNaN(c) && c > 0) ? c : 190;
+    if (mode === "pythag") {
+      requireValues([a,b], ["A","B"]);
+      if (a < 0 || b < 0) throw new Error("Lengths cannot be negative.");
+      desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))}`;
+    } else if (mode === "volume") {
+      requireValues([a,b,c], ["length","width","depth"]);
+      if ([a,b,c].some(v => v <= 0)) throw new Error("Dimensions must be greater than zero.");
+      desc = `Volume = ${a} × ${b} × ${c} = ${round(a*b*c, 4)} m³`;
+    } else if (mode === "stairs") {
+      requireValues([a,b], ["total rise","tread depth"]);
+      if (a <= 0 || b <= 0 || (Number.isFinite(c) && c <= 0)) throw new Error("Rise, tread depth and any supplied maximum riser must be positive.");
+      const maxRiser = Number.isFinite(c) ? c : 190;
       const risers = Math.ceil(a / maxRiser);
       const actual = a / risers;
       const run = risers * b;
       desc = `Risers: ${risers} @ ${round(actual,1)} mm, total run ≈ ${round(run,0)} mm`;
       if (actual > 190) desc += "\n⚠️ Riser exceeds 190mm code limit";
       if (b < 250) desc += "\n⚠️ Tread below 250mm safety minimum";
-    } else if (mode === "trapezoid") desc = `Area = (${a}+${b})/2 × ${c} = ${round((a+b)/2*c, 4)} m²`;
-    else if (mode === "circle-seg") {
+    } else if (mode === "trapezoid") {
+      requireValues([a,b,c], ["side a","side b","height"]);
+      if ([a,b,c].some(v => v < 0)) throw new Error("Dimensions cannot be negative.");
+      desc = `Area = (${a}+${b})/2 × ${c} = ${round((a+b)/2*c, 4)} m²`;
+    } else if (mode === "circle-seg") {
+      requireValues([a,b], ["radius","angle"]);
+      if (a < 0 || b < 0 || b > 360) throw new Error("Radius must be non-negative and angle must be 0–360 degrees.");
       const rad = b * Math.PI / 180;
       desc = `Segment area = ${round(0.5 * a*a * (rad - Math.sin(rad)), 4)} m²`;
     } else if (mode === "heron") {
-      const s = (a + b + c) / 2;
-      desc = `Area = ${round(Math.sqrt(s*(s-a)*(s-b)*(s-c)), 4)} m²`;
+      requireValues([a,b,c], ["side a","side b","side c"]);
+      if ([a,b,c].some(v => v <= 0) || a+b <= c || a+c <= b || b+c <= a) throw new Error("Enter positive sides that satisfy the triangle inequality.");
+      const ss = (a + b + c) / 2;
+      desc = `Area = ${round(Math.sqrt(ss*(ss-a)*(ss-b)*(ss-c)), 4)} m²`;
     } else if (mode === "rebar") {
+      requireValues([a,b], ["diameter","length"]);
+      if (a <= 0 || b < 0) throw new Error("Diameter must be positive and length cannot be negative.");
       const wPerM = (a*a) / 162;
       desc = `Rebar ⌀${a}mm: ${round(wPerM, 3)} kg/m × ${b}m = ${round(wPerM*b, 3)} kg`;
     } else if (mode === "concrete") {
-      const parts = b || 7;
+      requireValues([a], ["volume"]);
+      if (a <= 0 || (Number.isFinite(b) && b <= 0)) throw new Error("Volume and any supplied mix-parts value must be positive.");
+      const parts = Number.isFinite(b) ? b : 7;
       const cement = (a / parts) * 1440;
       const sand = (a / parts) * 2 * 1600;
       const agg = (a / parts) * 4 * 1500;
       desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg`;
     } else if (mode === "beam") {
+      requireValues([a,b,c], ["load","span","load type"]);
+      if (a < 0 || b <= 0 || ![1,2].includes(c)) throw new Error("Load must be non-negative, span positive, and load type must be 1 or 2.");
       const M = c === 2 ? (a * b * b) / 8 : (a * b) / 4;
       desc = `Max moment M ≈ ${round(M,3)} kN·m`;
+    } else {
+      throw new Error("Choose a supported architectural calculation.");
     }
     $("arch-result").textContent = desc;
     addLogEntry(`📐 ${desc.split("\n")[0]}`);
   } catch (err) { $("arch-result").textContent = "Error: " + err.message; }
 });
-
 // ============================================================
 // 13. ROOF PITCH
 // ============================================================
 $("roof-btn").addEventListener("click", () => {
   const rise = num("roof-rise"), run = num("roof-run");
-  if (isNaN(rise) || isNaN(run) || run === 0) return $("roof-result").textContent = "Enter rise and run";
+  if (![rise,run].every(Number.isFinite) || rise < 0 || run <= 0) return $("roof-result").textContent = "Enter a non-negative rise and a positive run.";
   const angle = Math.atan(rise / run) * 180 / Math.PI;
   const slope = (rise / run) * 100;
   const rafter = Math.hypot(rise, run);
@@ -933,8 +1001,10 @@ $("roof-btn").addEventListener("click", () => {
 // 14. ESTIMATOR
 // ============================================================
 $("est-btn").addEventListener("click", () => {
-  const L = num("est-len"), W = num("est-wid"), C = num("est-cov"), coats = num("est-coats") || 2;
-  if ([L,W,C].some(isNaN)) return $("est-result").textContent = "Fill length, width, coverage";
+  const L = num("est-len"), W = num("est-wid"), C = num("est-cov");
+  const coats = $("est-coats").value.trim() === "" ? 2 : num("est-coats");
+  if (![L,W,C,coats].every(Number.isFinite) || L <= 0 || W <= 0 || C <= 0 || coats <= 0 || !Number.isInteger(coats) || coats > 100)
+    return $("est-result").textContent = "Enter positive dimensions and coverage, and 1–100 whole coats.";
   const area = L * W, total = area * coats, units = Math.ceil(total / C);
   const out = `Area = ${round(area,2)} m² × ${coats} coat(s) = ${round(total,2)} m² → ${units} unit(s) needed`;
   $("est-result").textContent = out;
@@ -945,14 +1015,19 @@ $("est-btn").addEventListener("click", () => {
 // 15. RANDOM / PASSWORD / DICE
 // ============================================================
 $("rnd-btn").addEventListener("click", () => {
-  const min = parseInt($("rnd-min").value, 10), max = parseInt($("rnd-max").value, 10);
-  if (isNaN(min) || isNaN(max) || min >= max) return $("rnd-result").textContent = "Bad range";
+  const min = integer("rnd-min"), max = integer("rnd-max");
+  if (![min,max].every(Number.isSafeInteger) || min >= max || min < -2147483648 || max > 2147483647)
+    return $("rnd-result").textContent = "Enter whole-number bounds in the supported 32-bit range, with minimum below maximum.";
   const v = Math.floor(Math.random() * (max - min + 1)) + min;
   $("rnd-result").textContent = `${v}`;
   addLogEntry(`🎲 Random ${min}..${max} → ${v}`);
 });
 $("pwd-btn").addEventListener("click", () => {
-  const len = parseInt($("pwd-len").value, 10), count = parseInt($("pwd-count").value, 10);
+  const len = integer("pwd-len"), count = integer("pwd-count");
+  if (!Number.isSafeInteger(len) || len < 8 || len > 128 || !Number.isSafeInteger(count) || count < 1 || count > 20) {
+    $("pwd-result").textContent = "Choose a password length of 8–128 and a count of 1–20.";
+    return;
+  }
   let pool = "";
   if ($("pwd-upper").checked) pool += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   if ($("pwd-lower").checked) pool += "abcdefghijklmnopqrstuvwxyz";
@@ -971,8 +1046,11 @@ $("pwd-btn").addEventListener("click", () => {
   addLogEntry(`🔐 Generated ${count} passwords`);
 });
 $("dice-btn").addEventListener("click", () => {
-  const n = parseInt($("dice-count").value, 10) || 1;
-  const s = parseInt($("dice-sides").value, 10) || 6;
+  const n = integer("dice-count"), s = integer("dice-sides");
+  if (!Number.isSafeInteger(n) || !Number.isSafeInteger(s) || n < 1 || n > 100 || s < 2 || s > 1000000) {
+    $("dice-result").textContent = "Choose 1–100 dice and 2–1,000,000 sides.";
+    return;
+  }
   const rolls = Array.from({length:n}, () => Math.floor(Math.random()*s)+1);
   const sum = rolls.reduce((a,b)=>a+b,0);
   $("dice-result").textContent = `${rolls.join(" + ")}  = ${sum}`;
@@ -1061,8 +1139,11 @@ $("sw-lap").addEventListener("click", () => {
 let tmId = null;
 $("tm-start").addEventListener("click", () => {
   clearInterval(tmId);
-  let remaining = parseInt($("tm-secs").value, 10);
-  if (isNaN(remaining) || remaining <= 0) return;
+  let remaining = integer("tm-secs");
+  if (!Number.isSafeInteger(remaining) || remaining <= 0 || remaining > 604800) {
+    $("tm-display").textContent = "Enter a whole number of seconds from 1 to 604,800 (7 days).";
+    return;
+  }
   const disp = $("tm-display");
   disp.textContent = fmtTime(remaining * 1000);
   tmId = setInterval(() => {
@@ -1082,7 +1163,8 @@ $("tm-start").addEventListener("click", () => {
 // ============================================================
 $("fuel-btn").addEventListener("click", () => {
   const d = num("fuel-dist"), e = num("fuel-eff"), p = num("fuel-price");
-  if ([d,e,p].some(isNaN) || e === 0) return $("fuel-result").textContent = "Fill distance, efficiency, price";
+  if (![d,e,p].every(Number.isFinite) || d < 0 || e <= 0 || p < 0)
+    return $("fuel-result").textContent = "Enter non-negative distance and price, and positive fuel efficiency.";
   const liters = d / e, cost = liters * p;
   const out = `Fuel needed: ${round(liters,2)} L  →  Cost: ${round(cost,2)}`;
   $("fuel-result").textContent = out;

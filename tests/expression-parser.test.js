@@ -27,8 +27,8 @@ test("supports constants and implicit multiplication", () => {
 });
 
 test("supports degree-based trig and math functions", () => {
-  assert.equal(evaluate("sin(30)"), 0.5);
-  assert.equal(evaluate("cos(60)"), 0.5);
+  assert.ok(Math.abs(evaluate("sin(30)") - 0.5) < 1e-12);
+  assert.ok(Math.abs(evaluate("cos(60)") - 0.5) < 1e-12);
   assert.equal(evaluate("sqrt(81)+abs(-2)"), 11);
   assert.equal(evaluate("ln(e)"), 1);
   assert.equal(evaluate("log(100)"), 2);

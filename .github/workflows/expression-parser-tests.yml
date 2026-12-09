@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "expression-parser.js"
+      - "input-validation.js"
+      - "tests/input-validation.test.js"
       - "history-renderer.js"
       - "tests/history-renderer.test.js"
       - "script.js"
@@ -36,5 +38,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run calculator security regression tests
-        run: node --test tests/*.test.js
+      - name: Run calculator validation and security regression tests
+        run: node --check script.js && node --check input-validation.js && node --test tests/*.test.js
