@@ -51,19 +51,13 @@ function addLogEntry(textLine) {
 }
 
 function renderHistory() {
-  const filter = ($("history-search").value || "").toLowerCase();
-  const filtered = historyItems.filter(h => h.text.toLowerCase().includes(filter));
-  historyLogContainer.innerHTML = "";
-  if (!filtered.length) {
-    historyLogContainer.innerHTML = `<div class="history-item" style="justify-content:center;color:gray;">No entries</div>`;
-    return;
-  }
-  filtered.slice(0, MAX_HISTORY).forEach(h => {
-    const d = document.createElement("div");
-    d.className = "history-item";
-    d.innerHTML = `<span>${h.text}</span><span class="when">${h.when}</span>`;
-    historyLogContainer.appendChild(d);
-  });
+  const filter = $("history-search").value || "";
+  window.ZerashHistoryRenderer.renderHistoryEntries(
+    historyLogContainer,
+    historyItems,
+    filter,
+    MAX_HISTORY
+  );
 }
 
 $("history-search").addEventListener("input", renderHistory);

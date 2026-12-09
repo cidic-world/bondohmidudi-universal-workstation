@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "expression-parser.js"
+      - "history-renderer.js"
+      - "tests/history-renderer.test.js"
+      - "script.js"
+      - "workstation.html"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
   push:
@@ -12,6 +16,10 @@ on:
       - "security/**"
     paths:
       - "expression-parser.js"
+      - "history-renderer.js"
+      - "tests/history-renderer.test.js"
+      - "script.js"
+      - "workstation.html"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
 
@@ -28,5 +36,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run expression parser regression tests
-        run: node --test tests/expression-parser.test.js
+      - name: Run calculator security regression tests
+        run: node --test tests/*.test.js
