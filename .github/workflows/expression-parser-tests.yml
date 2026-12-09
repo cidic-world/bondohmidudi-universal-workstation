@@ -16,6 +16,10 @@ on:
       - "security/**"
     paths:
       - "expression-parser.js"
+      - "history-renderer.js"
+      - "tests/history-renderer.test.js"
+      - "script.js"
+      - "workstation.html"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
 
