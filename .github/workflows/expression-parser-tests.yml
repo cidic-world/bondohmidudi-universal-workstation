@@ -39,4 +39,4 @@ jobs:
         with:
           node-version: 22
       - name: Run calculator validation and security regression tests
-        run: node --test tests/*.test.js
+        run: node --check script.js && node --check input-validation.js && node --test tests/*.test.js
