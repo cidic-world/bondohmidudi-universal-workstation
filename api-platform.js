@@ -49,7 +49,7 @@ function showSecret(targetId,intro,value,label){
  output.setAttribute("aria-label",label);
  panel.append(output);
  const controls=el("div","row");
- const copy=el("button","secondary","Copy "+label);
+ const copy=el("button","secondary","Copy "+label);\n copy.style.minWidth="150px";\n copy.style.fontWeight="800";
  copy.type="button";
  const status=el("small","muted","This value is shown only once. Store it securely.");
  copy.addEventListener("click",()=>copySecret(value,status));
