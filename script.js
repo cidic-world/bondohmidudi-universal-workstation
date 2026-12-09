@@ -643,19 +643,22 @@ let amortState = {
 };
 
 function buildAmortRows(P, rate, n) {
-  const pow = Math.pow(1 + rate, n);
-  const M = P * rate * pow / (pow - 1);
+  const M = rate === 0 ? P / n : (() => {
+    const pow = Math.pow(1 + rate, n);
+    return P * rate * pow / (pow - 1);
+  })();
+  if (!Number.isFinite(M)) throw new Error("Unable to calculate a finite payment for these inputs.");
   let bal = P;
   const rows = [];
   for (let i = 1; i <= n; i++) {
     const interest = bal * rate;
-    const principal = M - interest;
-    bal -= principal;
+    const principal = i === n ? bal : M - interest;
+    bal = Math.max(0, bal - principal);
     rows.push({
       n: i,
       interest: +interest.toFixed(2),
       principal: +principal.toFixed(2),
-      balance: +Math.max(bal, 0).toFixed(2)
+      balance: +bal.toFixed(2)
     });
   }
   return { rows, monthlyPayment: M };
