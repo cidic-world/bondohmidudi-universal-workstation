@@ -828,7 +828,8 @@ $("fin-btn").addEventListener("click", () => {
       desc = `Monthly payment = ${round(result.monthlyPayment,2)}   (searchable below)`;
     } else if (mode === "fire") {
       const target = t;
-      if ([p,r,n,target].some(isNaN)) throw new Error("Fill all 4 fields");
+      requireValues([p,r,n,target], ["current balance","monthly rate","monthly contribution","target"]);
+      if (p < 0 || r < -1 || n < 0 || target <= 0) throw new Error("Balances and contributions cannot be negative; rate must exceed -1 and target must be positive.");
       let bal = p, months = 0;
       while (bal < target && months < 1200) { bal = bal * (1 + r) + n; months++; }
       desc = months >= 1200 ? "Target not reached in 100 years." :
@@ -880,10 +881,21 @@ $("roi-btn").addEventListener("click", () => {
   const a = num("roi-a"), b = num("roi-b"), c = num("roi-c"), d = num("roi-d");
   let desc;
   try {
-    if (mode === "roi") { requireValues([a,b], ["initial value","final value"]); if (a === 0) throw new Error("Initial value cannot be zero."); desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`; }
-    else if (mode === "cagr") { requireValues([a,b,c], ["initial value","final value","years"]); if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative."); desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`; }
-    else if (mode === "breakeven") { requireValues([a,b,c], ["fixed cost","selling price","variable cost"]); if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost."); desc = `Break-even = ${round(a / (b - c), 2)} units`; }
-    else if (mode === "tax") {
+    if (mode === "roi") {
+      requireValues([a,b], ["initial value","final value"]);
+      if (a === 0) throw new Error("Initial value cannot be zero.");
+      desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`;
+    } else if (mode === "cagr") {
+      requireValues([a,b,c], ["initial value","final value","years"]);
+      if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative.");
+      desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`;
+    } else if (mode === "breakeven") {
+      requireValues([a,b,c], ["fixed cost","selling price","variable cost"]);
+      if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost.");
+      desc = `Break-even = ${round(a / (b - c), 2)} units`;
+    } else if (mode === "tax") {
+      requireValues([a,b,c,d], ["income","first tax rate","threshold","second tax rate"]);
+      if (a < 0 || c < 0 || b < 0 || b > 100 || d < 0 || d > 100) throw new Error("Income and threshold must be non-negative; tax rates must be 0–100%.");
       const income = a, rate = b/100, threshold = c, rate2 = d/100;
       const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
       desc = `Tax ≈ ${round(tax, 2)}  (net ${round(income - tax, 2)})`;
@@ -892,7 +904,6 @@ $("roi-btn").addEventListener("click", () => {
     addLogEntry(`📊 ${desc}`);
   } catch (err) { $("roi-result").textContent = "Error: " + err.message; }
 });
-
 // ============================================================
 // 12. ARCHITECTURAL
 // ============================================================
@@ -915,41 +926,63 @@ $("arch-btn").addEventListener("click", () => {
   const a = num("arch-a"), b = num("arch-b"), c = num("arch-c");
   let desc;
   try {
-    if (mode === "pythag") desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))}`;
-    else if (mode === "volume") desc = `Volume = ${a} × ${b} × ${c} = ${round(a*b*c, 4)} m³`;
-    else if (mode === "stairs") {
-      const maxRiser = (!isNaN(c) && c > 0) ? c : 190;
+    if (mode === "pythag") {
+      requireValues([a,b], ["A","B"]);
+      if (a < 0 || b < 0) throw new Error("Lengths cannot be negative.");
+      desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))}`;
+    } else if (mode === "volume") {
+      requireValues([a,b,c], ["length","width","depth"]);
+      if ([a,b,c].some(v => v <= 0)) throw new Error("Dimensions must be greater than zero.");
+      desc = `Volume = ${a} × ${b} × ${c} = ${round(a*b*c, 4)} m³`;
+    } else if (mode === "stairs") {
+      requireValues([a,b], ["total rise","tread depth"]);
+      if (a <= 0 || b <= 0 || (Number.isFinite(c) && c <= 0)) throw new Error("Rise, tread depth and any supplied maximum riser must be positive.");
+      const maxRiser = Number.isFinite(c) ? c : 190;
       const risers = Math.ceil(a / maxRiser);
       const actual = a / risers;
       const run = risers * b;
       desc = `Risers: ${risers} @ ${round(actual,1)} mm, total run ≈ ${round(run,0)} mm`;
       if (actual > 190) desc += "\n⚠️ Riser exceeds 190mm code limit";
       if (b < 250) desc += "\n⚠️ Tread below 250mm safety minimum";
-    } else if (mode === "trapezoid") desc = `Area = (${a}+${b})/2 × ${c} = ${round((a+b)/2*c, 4)} m²`;
-    else if (mode === "circle-seg") {
+    } else if (mode === "trapezoid") {
+      requireValues([a,b,c], ["side a","side b","height"]);
+      if ([a,b,c].some(v => v < 0)) throw new Error("Dimensions cannot be negative.");
+      desc = `Area = (${a}+${b})/2 × ${c} = ${round((a+b)/2*c, 4)} m²`;
+    } else if (mode === "circle-seg") {
+      requireValues([a,b], ["radius","angle"]);
+      if (a < 0 || b < 0 || b > 360) throw new Error("Radius must be non-negative and angle must be 0–360 degrees.");
       const rad = b * Math.PI / 180;
       desc = `Segment area = ${round(0.5 * a*a * (rad - Math.sin(rad)), 4)} m²`;
     } else if (mode === "heron") {
-      const s = (a + b + c) / 2;
-      desc = `Area = ${round(Math.sqrt(s*(s-a)*(s-b)*(s-c)), 4)} m²`;
+      requireValues([a,b,c], ["side a","side b","side c"]);
+      if ([a,b,c].some(v => v <= 0) || a+b <= c || a+c <= b || b+c <= a) throw new Error("Enter positive sides that satisfy the triangle inequality.");
+      const ss = (a + b + c) / 2;
+      desc = `Area = ${round(Math.sqrt(ss*(ss-a)*(ss-b)*(ss-c)), 4)} m²`;
     } else if (mode === "rebar") {
+      requireValues([a,b], ["diameter","length"]);
+      if (a <= 0 || b < 0) throw new Error("Diameter must be positive and length cannot be negative.");
       const wPerM = (a*a) / 162;
       desc = `Rebar ⌀${a}mm: ${round(wPerM, 3)} kg/m × ${b}m = ${round(wPerM*b, 3)} kg`;
     } else if (mode === "concrete") {
-      const parts = b || 7;
+      requireValues([a], ["volume"]);
+      if (a <= 0 || (Number.isFinite(b) && b <= 0)) throw new Error("Volume and any supplied mix-parts value must be positive.");
+      const parts = Number.isFinite(b) ? b : 7;
       const cement = (a / parts) * 1440;
       const sand = (a / parts) * 2 * 1600;
       const agg = (a / parts) * 4 * 1500;
       desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg`;
     } else if (mode === "beam") {
+      requireValues([a,b,c], ["load","span","load type"]);
+      if (a < 0 || b <= 0 || ![1,2].includes(c)) throw new Error("Load must be non-negative, span positive, and load type must be 1 or 2.");
       const M = c === 2 ? (a * b * b) / 8 : (a * b) / 4;
       desc = `Max moment M ≈ ${round(M,3)} kN·m`;
+    } else {
+      throw new Error("Choose a supported architectural calculation.");
     }
     $("arch-result").textContent = desc;
     addLogEntry(`📐 ${desc.split("\n")[0]}`);
   } catch (err) { $("arch-result").textContent = "Error: " + err.message; }
 });
-
 // ============================================================
 // 13. ROOF PITCH
 // ============================================================
@@ -1106,8 +1139,11 @@ $("sw-lap").addEventListener("click", () => {
 let tmId = null;
 $("tm-start").addEventListener("click", () => {
   clearInterval(tmId);
-  let remaining = parseInt($("tm-secs").value, 10);
-  if (isNaN(remaining) || remaining <= 0) return;
+  let remaining = integer("tm-secs");
+  if (!Number.isSafeInteger(remaining) || remaining <= 0 || remaining > 604800) {
+    $("tm-display").textContent = "Enter a whole number of seconds from 1 to 604,800 (7 days).";
+    return;
+  }
   const disp = $("tm-display");
   disp.textContent = fmtTime(remaining * 1000);
   tmId = setInterval(() => {
