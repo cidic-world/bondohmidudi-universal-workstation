@@ -20,6 +20,8 @@ on:
       - "security/**"
     paths:
       - "expression-parser.js"
+      - "special-input-validation.js"
+      - "tests/special-input-validation.test.js"
       - "history-renderer.js"
       - "tests/history-renderer.test.js"
       - "script.js"
