@@ -18,6 +18,7 @@ on:
     branches:
       - main
       - "security/**"
+      - "hardening/**"
     paths:
       - "expression-parser.js"
       - "special-input-validation.js"
