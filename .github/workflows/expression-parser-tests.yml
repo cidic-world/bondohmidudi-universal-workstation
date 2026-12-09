@@ -1,0 +1,32 @@
+name: Expression parser tests
+
+on:
+  pull_request:
+    paths:
+      - "expression-parser.js"
+      - "tests/expression-parser.test.js"
+      - ".github/workflows/expression-parser-tests.yml"
+  push:
+    branches:
+      - main
+      - "security/**"
+    paths:
+      - "expression-parser.js"
+      - "tests/expression-parser.test.js"
+      - ".github/workflows/expression-parser-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  expression-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run expression parser regression tests
+        run: node --test tests/expression-parser.test.js
