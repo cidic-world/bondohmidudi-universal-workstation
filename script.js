@@ -2778,7 +2778,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
       scope.x = x;
       let y;
       try { y = compiled.evaluate(scope); } catch (e) { y = NaN; }
-      if (typeof y !== "number" || !isFinite(y)) y = NaN;
+      if (typeof y !== "number" || !Number.isFinite(y) || Math.abs(y) > 1e12) y = NaN;
       pts.push({ x, y });
       if (!isNaN(y)) { ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
     }
@@ -3380,7 +3380,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
         let z;
         try { z = compiled.evaluate({ x, y }); }
         catch { z = NaN; }
-        if (typeof z !== "number" || !Number.isFinite(z)) z = NaN;
+        if (typeof z !== "number" || !Number.isFinite(z) || Math.abs(z) > 1e12) z = NaN;
         row.push({ x, y, z });
         if (Number.isFinite(z)) {
           if (z < zmin) zmin = z;
