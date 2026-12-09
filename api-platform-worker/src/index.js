@@ -22,10 +22,19 @@ async function sha256(value) {
 }
 function randomToken(bytes=32) { const a=crypto.getRandomValues(new Uint8Array(bytes)); return [...a].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 async function dashboardAuth(request,env) { return firebaseUser(request,env); }
+async function readJsonBody(request,maxBytes=8192) {
+  if(!(request.headers.get("content-type")||"").toLowerCase().includes("application/json")) throw new Error("Send JSON content.");
+  const raw=await request.text();
+  if(new TextEncoder().encode(raw).byteLength>maxBytes) throw new Error("Request body is too large.");
+  let body; try{body=JSON.parse(raw);}catch{throw new Error("Request body must contain valid JSON.");}
+  if(!body || typeof body!=="object" || Array.isArray(body)) throw new Error("Request body must be a JSON object.");
+  return body;
+}
 async function planFor(uid,env) {
   const row=await env.DB.prepare("SELECT plan,status,current_period_end FROM subscriptions WHERE firebase_uid=?").bind(uid).first();
   if(!row || row.status!=="active" || Number(row.current_period_end)<=Math.floor(Date.now()/1000)) return "free";
-  return row.plan;
+  const plan=String(row.plan||"").toLowerCase();
+  return Object.hasOwn(limits,plan) ? plan : "free";
 }
 const limits={free:100,plus:10000,professional:50000};
 function tokenize(input) {
@@ -105,7 +114,7 @@ async function dashboard(request,env,uid,url) {
     return json({keys:rows.results||[]},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/keys" && request.method==="POST"){
-    const body=await request.json().catch(()=>({}));const label=String(body.label||"My integration").trim().slice(0,50)||"My integration";
+    let body;try{body=await readJsonBody(request,2048);}catch(e){return json({error:e.message},400,request.headers.get("Origin"));}const label=String(body.label||"My integration").trim().slice(0,50)||"My integration";
     const raw="zrk_"+randomToken(32),id=crypto.randomUUID(),now=Math.floor(Date.now()/1000);
     await env.DB.prepare("INSERT INTO api_keys(id,firebase_uid,label,key_prefix,key_hash,status,created_at) VALUES(?,?,?,?,?,'active',?)").bind(id,uid,label,raw.slice(0,12),await sha256(raw),now).run();
     return json({id,label,apiKey:raw,warning:"Copy this key now. It cannot be shown again."},201,request.headers.get("Origin"));
@@ -120,10 +129,10 @@ async function dashboard(request,env,uid,url) {
     return json({webhooks:(rows.results||[]).map(x=>({...x,events:JSON.parse(x.events_json)}))},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/webhooks" && request.method==="POST"){
-    const body=await request.json().catch(()=>({}));
+    let body;try{body=await readJsonBody(request,4096);}catch(e){return json({error:e.message},400,request.headers.get("Origin"));}
     let parsed;try{parsed=new URL(String(body.url||""));}catch{return json({error:"Enter a valid HTTPS webhook URL."},400,request.headers.get("Origin"));}
     const host=parsed.hostname.toLowerCase();
-    if(parsed.protocol!=="https:"||parsed.username||parsed.password||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.startsWith("[")||/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return json({error:"Use a public HTTPS webhook URL. Local and IP-literal destinations are not accepted."},400,request.headers.get("Origin"));
+    if(parsed.protocol!=="https:"||parsed.username||parsed.password||(parsed.port&&parsed.port!=="443")||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".test")||host.endsWith(".example")||host.endsWith(".invalid")||host==="metadata.google.internal"||host.startsWith("[")||/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return json({error:"Use a public HTTPS hostname on port 443. Local, reserved, credential-bearing and IP-literal destinations are not accepted."},400,request.headers.get("Origin"));
     const events=Array.isArray(body.events)?[...new Set(body.events.filter(x=>EVENTS.includes(x)))]:[];
     if(!events.length)return json({error:"Choose at least one supported event."},400,request.headers.get("Origin"));
     const id=crypto.randomUUID(),secret="whsec_"+randomToken(32),now=Math.floor(Date.now()/1000);
