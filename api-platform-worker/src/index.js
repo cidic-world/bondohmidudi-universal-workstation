@@ -159,6 +159,7 @@ async function apiKeyAuth(request,env) {
   return row;
 }
 async function dashboard(request,env,uid,url) {
+  if(!await enforceRateLimit(env,"dashboard:"+uid,30))return json({error:"Dashboard request rate limit reached. Try again in a minute."},429,request.headers.get("Origin"));
   const plan=await planFor(uid,env);
   if(url.pathname==="/dashboard/entitlements" && request.method==="GET")return json({entitlements:entitlements(plan)},200,request.headers.get("Origin"));
   if(url.pathname==="/dashboard/keys" && request.method==="GET"){
