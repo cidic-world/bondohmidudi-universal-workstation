@@ -16,6 +16,7 @@ on:
       - "manifest.webmanifest"
       - "pwa-register.js"
       - "pwa-tests/**"
+      - "api-platform-worker/**"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
   push:
@@ -57,4 +58,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Test PWA manifest and offline workstation
         working-directory: pwa-tests
+        run: npm test
+      - name: Install API Worker test dependencies
+        working-directory: api-platform-worker
+        run: npm install
+      - name: Run API Worker syntax and security tests
+        working-directory: api-platform-worker
         run: npm test
