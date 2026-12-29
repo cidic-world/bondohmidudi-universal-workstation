@@ -1679,6 +1679,7 @@ if (moduleSelectEl) {
     solveBtn.addEventListener("click", () => {
       const input = document.getElementById("sym-solve-input").value.trim();
       const variable = document.getElementById("sym-solve-var").value.trim() || "x";
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable)) { document.getElementById("sym-solve-result").textContent = "Use a simple variable name such as x or theta."; return; }
       const outEl = document.getElementById("sym-solve-result");
       const solsEl = document.getElementById("sym-solve-solutions");
       const stepsEl = document.getElementById("sym-solve-steps");
@@ -1695,6 +1696,7 @@ if (moduleSelectEl) {
         let eq = input;
         if (eq.includes("=")) {
           const parts = eq.split("=");
+          if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) throw new Error("Enter exactly one complete equation with a single equals sign.");
           eq = `(${parts[0]}) - (${parts[1]})`;
         }
 
@@ -1735,9 +1737,9 @@ if (moduleSelectEl) {
         // Step hint
         if (stepsEl) {
           stepsEl.innerHTML =
-            `<strong>Method:</strong> nerdamer isolated <em>${variable}</em> symbolically.\n` +
-            `<strong>Input:</strong> ${input}\n` +
-            `<strong>Rewrite:</strong> ${eq} = 0\n` +
+            `<strong>Method:</strong> nerdamer isolated <em>${escapeMathHtml(variable)}</em> symbolically.\n` +
+            `<strong>Input:</strong> ${escapeMathHtml(input)}\n` +
+            `<strong>Rewrite:</strong> ${escapeMathHtml(eq)} = 0\n` +
             `<strong>Solutions:</strong> ${solutions.length}`;
         }
 
@@ -1755,6 +1757,7 @@ if (moduleSelectEl) {
     diffBtn.addEventListener("click", () => {
       const input = document.getElementById("sym-diff-input").value.trim();
       const variable = document.getElementById("sym-diff-var").value.trim() || "x";
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable)) { document.getElementById("sym-diff-result").textContent = "Use a simple variable name such as x or theta."; return; }
       const outEl = document.getElementById("sym-diff-result");
       const stepsEl = document.getElementById("sym-diff-steps");
 
@@ -1787,6 +1790,7 @@ if (moduleSelectEl) {
     intBtn.addEventListener("click", () => {
       const input = document.getElementById("sym-int-input").value.trim();
       const variable = document.getElementById("sym-int-var").value.trim() || "x";
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(variable)) { document.getElementById("sym-int-result").textContent = "Use a simple variable name such as x or theta."; return; }
       const lower = document.getElementById("sym-int-lower").value.trim();
       const upper = document.getElementById("sym-int-upper").value.trim();
       const outEl = document.getElementById("sym-int-result");
