@@ -54,3 +54,10 @@ CREATE TABLE IF NOT EXISTS api_rate_limits (
   window_start INTEGER NOT NULL,
   request_count INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS webhook_security (
+  endpoint_id TEXT PRIMARY KEY,
+  challenge_hash TEXT NOT NULL,
+  verified_at INTEGER,
+  FOREIGN KEY(endpoint_id) REFERENCES webhook_endpoints(id) ON DELETE CASCADE
+);
