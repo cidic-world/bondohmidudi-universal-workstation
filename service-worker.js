@@ -11,6 +11,8 @@ const APP_SHELL = [
   "/expression-parser.js",
   "/math-core.js",
   "/financial-analysis.js",
+  "/engineering-analysis.js",
+  "/engineering-ui.js",
   "/financial-ui.js",
   "/special-input-validation.js",
   "/history-renderer.js",
