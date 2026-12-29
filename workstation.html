@@ -3,8 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Calculate with Zerash Universal Workstation: scientific maths, finance, statistics, conversions, charts and helpful calculation tools.">
-<title>Online Scientific & Financial Calculator | Zerash Workstation</title>
+<meta name="description" content="Use the free Zerash online scientific and financial calculator for maths, statistics, matrices, currency conversion, loans, ROI, unit conversions and more.">
+<meta name="theme-color" content="#1e272e">
+<link rel="canonical" href="https://zerashcalculator.store/workstation.html">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="dns-prefetch" href="//cdn.jsdelivr.net">
+<title>Free Online Scientific &amp; Financial Calculator | Zerash</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zerash Universal Calculator">
+<meta property="og:title" content="Free Online Scientific &amp; Financial Calculator | Zerash">
+<meta property="og:description" content="Use the Zerash online calculator for scientific maths, finance, statistics, matrices, conversions and practical calculation tools.">
+<meta property="og:url" content="https://zerashcalculator.store/workstation.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Free Online Scientific &amp; Financial Calculator | Zerash">
+<meta name="twitter:description" content="Scientific maths, finance, statistics, matrices and conversions in one online calculator.">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Zerash Universal Calculator","url":"https://zerashcalculator.store/workstation.html","applicationCategory":"CalculatorApplication","operatingSystem":"Any","browserRequirements":"Requires a modern web browser with JavaScript enabled","description":"An online calculator workstation with basic and scientific maths, statistics, matrices, symbolic calculations, finance, currency conversion, ROI, date and time tools, unit utilities and charts.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free plan available"},"isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"Zerash","url":"https://zerashcalculator.store/"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://zerashcalculator.store/"},{"@type":"ListItem","position":2,"name":"Calculator Workstation","item":"https://zerashcalculator.store/workstation.html"}]}
+</script>
 
 <!-- QR library (local) -->
 <script src="qrcode.mini.js"></script>
@@ -481,6 +499,15 @@ table.amt { min-width: 420px; }
   .formula-card:hover, button:hover { transform:none; }
 }
 
+
+/* Final small-screen refinements */
+@media (max-width: 480px) {
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .container { padding: 13px; }
+  .header-row h2 { font-size: 1.08rem; }
+  .top-actions a, .top-actions button { min-height: 42px; }
+  .result-box, .sym-steps, .katex-output { overflow-wrap: anywhere; }
+}
 </style>
 <link rel="canonical" href="https://zerashcalculator.store/workstation.html">
 <meta property="og:type" content="website">
@@ -508,7 +535,7 @@ table.amt { min-width: 420px; }
   <!-- CENTER WORKSTATION -->
   <main class="container center-column" role="main">
     <div class="header-row">
-      <h2>ASK EARL</h2>
+      <h2>Zerash Universal Calculator</h2>
       <div class="top-actions">
         <a href="plans.html" style="display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;background:#2678ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:700">Plans</a>
         <a href="api-platform.html" style="display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;background:#2678ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:700">Developer API</a>
@@ -1125,6 +1152,29 @@ table.amt { min-width: 420px; }
     <div class="formula-list" id="formula-list-right"></div>
   </aside>
 </div>
+
+<section class="container workstation-seo" aria-labelledby="workstation-guide-title">
+  <h2 id="workstation-guide-title">Free online scientific and financial calculator</h2>
+  <p>Zerash Universal Calculator is an online workstation for everyday maths and practical calculations. Choose a tool from the module selector above to work with numbers, explore formulas and review results in your browser.</p>
+  <div class="workstation-seo-grid">
+    <article><h3>Scientific and advanced maths</h3><p>Explore scientific functions, constants, expression parsing, symbolic operations, matrices and number-base tools.</p></article>
+    <article><h3>Financial calculator tools</h3><p>Use finance and loan calculations, return on investment (ROI), compound annual growth rate (CAGR) and break-even analysis tools.</p></article>
+    <article><h3>Statistics and data</h3><p>Work with statistical calculations and use the history chart to review numerical results.</p></article>
+    <article><h3>Conversions and everyday utilities</h3><p>Find currency conversion, crypto price information, date and time tools, fuel cost estimates, roof pitch calculations and QR code generation.</p></article>
+  </div>
+  <p class="workstation-seo-links">Explore <a href="index.html">Zerash Calculator home</a>, review the <a href="plans.html">membership plans</a> or learn about the <a href="api-platform.html">developer API platform</a>.</p>
+</section>
+<style>
+.workstation-seo { max-width:1100px; margin:24px auto 8px; line-height:1.65; }
+.workstation-seo h2 { font-size:clamp(1.35rem,3vw,1.9rem); margin:0 0 10px; }
+.workstation-seo p { color:var(--text-main); opacity:.86; }
+.workstation-seo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.workstation-seo-grid article { min-width:0; padding:15px; border:1px solid var(--border-color); border-radius:10px; background:var(--module-bg); }
+.workstation-seo-grid h3 { margin:0 0 6px; font-size:1rem; }
+.workstation-seo-grid p { margin:0; font-size:.9rem; }
+.workstation-seo-links a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:600px){.workstation-seo-grid{grid-template-columns:1fr;}}
+</style>
 
 <div class="toast-container" id="toast-container"></div>
 
