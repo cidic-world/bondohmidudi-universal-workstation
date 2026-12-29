@@ -1,6 +1,17 @@
 (function (root) {
   "use strict";
 
+  function round(value, precision = 6) {
+    if (!Number.isFinite(value)) return value;
+    if (!Number.isInteger(precision) || precision < 0 || precision > 15) {
+      throw new RangeError("Precision must be a whole number from 0 to 15.");
+    }
+    // Beyond 1e21, decimal places are smaller than the number's representable precision.
+    if (Math.abs(value) >= 1e21) return value;
+    const factor = Math.pow(10, precision);
+    return Math.round(value * factor) / factor;
+  }
+
   function factorial(n) {
     if (!Number.isSafeInteger(n) || n < 0 || n > 170) {
       throw new RangeError("Factorial requires a whole number from 0 to 170.");
@@ -89,5 +100,5 @@
     });
   }
 
-  root.ZerashMathCore = Object.freeze({ factorial, combinations, permutations, statistics });
+  root.ZerashMathCore = Object.freeze({ round, factorial, combinations, permutations, statistics });
 })(typeof window !== "undefined" ? window : globalThis);
