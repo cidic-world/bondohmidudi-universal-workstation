@@ -652,7 +652,7 @@ $("resistor-btn").addEventListener("click", () => {
 // ============================================================
 const finHints = {
   compound: "A = P(1 + r/n)^(nt)  →  P, r (decimal), n, t (years)",
-  loan:     "M = P·r(1+r)^n / ((1+r)^n − 1)  →  P, monthly rate, n payments",
+  loan:     "Fixed-rate monthly repayment estimate → P, monthly rate (decimal), n payments; excludes fees/variable rates",
   inflation:"Future = P × (1 + r)^n  →  P, annual rate, years",
   amort:    "Searchable schedule: P, monthly rate, n payments",
   fire:     "Years to target: current P, monthly rate, monthly contribution"
@@ -914,7 +914,7 @@ const roiHints = {
   roi: "ROI = (final − initial)/initial × 100  →  A=initial, B=final",
   cagr: "CAGR = (final/initial)^(1/years) − 1  →  A=initial, B=final, C=years",
   breakeven: "Units = Fixed / (Price − Variable)  →  A=Fixed, B=Price, C=Var",
-  tax: "Progressive tax: A=income, B=rate%, C=threshold, D=rate2% (above threshold)"
+  tax: "Illustrative two-rate estimate only: A=income, B=rate%, C=threshold, D=rate2% above threshold; not jurisdiction-specific"
 };
 $("roi-mode").addEventListener("change", e => $("roi-hint").textContent = roiHints[e.target.value]);
 $("roi-hint").textContent = roiHints["roi"];
@@ -959,8 +959,8 @@ const archHints = {
   "circle-seg": "A=Radius, B=Angle (°)",
   heron: "A, B, C = three sides",
   rebar: "A=Diameter (mm), B=Length (m)",
-  concrete: "A=Volume (m³), B=Ratio (1:x:y default 1:2:4)",
-  beam: "A=Load (kN), B=Span (m), C=Type(1 point / 2 distributed)"
+  concrete: "A=Volume (m³), B=total mix parts override (default 7; fixed 1:2:4)",
+  beam: "Simply supported: A=centre point load (kN) or UDL (kN/m), B=span (m), C=1 point / 2 UDL"
 };
 $("arch-mode").addEventListener("change", e => $("arch-hint").textContent = archHints[e.target.value]);
 $("arch-hint").textContent = archHints["pythag"];
