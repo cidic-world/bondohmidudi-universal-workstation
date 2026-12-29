@@ -133,7 +133,7 @@ async function sendWebhook(env,endpoint,eventType,payload,deliveryId) {
 }
 async function emitEvent(env,uid,eventType,data) {
   if(await planFor(uid,env)!=="professional")return;
-  const endpoints=await env.DB.prepare("SELECT * FROM webhook_endpoints WHERE firebase_uid=? AND status='active'").bind(uid).all();
+  const endpoints=await env.DB.prepare("SELECT e.* FROM webhook_endpoints e JOIN webhook_security s ON s.endpoint_id=e.id AND s.verified_at IS NOT NULL WHERE e.firebase_uid=? AND e.status='active'").bind(uid).all();
   const now=Math.floor(Date.now()/1000);
   for(const ep of endpoints.results||[]){
     let subscribed=[];try{subscribed=JSON.parse(ep.events_json);}catch{}
@@ -177,8 +177,8 @@ async function dashboard(request,env,uid,url) {
     return json({revoked:!!result.meta?.changes},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/webhooks" && request.method==="GET"){
-    const rows=await env.DB.prepare("SELECT id,url,events_json,status,created_at FROM webhook_endpoints WHERE firebase_uid=? ORDER BY created_at DESC").bind(uid).all();
-    return json({webhooks:(rows.results||[]).map(x=>({...x,events:JSON.parse(x.events_json)}))},200,request.headers.get("Origin"));
+    const rows=await env.DB.prepare("SELECT e.id,e.url,e.events_json,e.status,e.created_at,s.verified_at FROM webhook_endpoints e LEFT JOIN webhook_security s ON s.endpoint_id=e.id WHERE e.firebase_uid=? ORDER BY e.created_at DESC").bind(uid).all();
+    return json({webhooks:(rows.results||[]).map(x=>({...x,events:JSON.parse(x.events_json),verified:!!x.verified_at}))},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/webhooks" && request.method==="POST"){
     if(plan!=="professional")return json({error:"Webhook automation is included with Professional. Existing calculator tools remain free."},403,request.headers.get("Origin"));
@@ -251,7 +251,7 @@ async function handleApi(request,env,url) {
 }
 async function retryDeliveries(env) {
   const now=Math.floor(Date.now()/1000);
-  const rows=await env.DB.prepare("SELECT d.*,e.url,e.secret,e.status AS endpoint_status FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id=d.endpoint_id WHERE d.status='pending' AND d.next_attempt_at<=? AND d.attempts<8 AND e.status='active' ORDER BY d.created_at LIMIT 50").bind(now).all();
+  const rows=await env.DB.prepare("SELECT d.*,e.url,e.secret,e.status AS endpoint_status FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id=d.endpoint_id JOIN webhook_security s ON s.endpoint_id=e.id AND s.verified_at IS NOT NULL WHERE d.status='pending' AND d.next_attempt_at<=? AND d.attempts<8 AND e.status='active' ORDER BY d.created_at LIMIT 50").bind(now).all();
   for(const d of rows.results||[]){
     const payload=JSON.parse(d.payload_json);
     const result=await sendWebhook(env,{url:d.url,secret:d.secret},d.event_type,payload,d.id);
