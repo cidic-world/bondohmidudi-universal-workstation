@@ -8,7 +8,11 @@
   const FUNCTIONS = Object.freeze({
     sin: value => Math.sin(value * Math.PI / 180),
     cos: value => Math.cos(value * Math.PI / 180),
-    tan: value => Math.tan(value * Math.PI / 180),
+    tan: value => {
+      const radians = value * Math.PI / 180;
+      if (Math.abs(Math.cos(radians)) < 1e-12) throw new Error("Tangent is undefined at this angle");
+      return Math.tan(radians);
+    },
     ln: value => Math.log(value),
     log: value => Math.log10(value),
     sqrt: value => Math.sqrt(value),
@@ -40,9 +44,11 @@
       .replace(/[÷]/g, "/")
       .replace(/[−–]/g, "-")
       .replace(/π/gi, "pi")
-      .replace(UNIT_PATTERN, (_, amount, unit) =>
-        "(" + (Number(amount) * UNIT_SCALE[unit.toLowerCase()]) + ")"
-      );
+      .replace(UNIT_PATTERN, (_, amount, unit) => {
+        const converted = Number(amount) * UNIT_SCALE[unit.toLowerCase()];
+        if (!Number.isFinite(converted)) throw new Error("Unit conversion exceeds the supported numeric range");
+        return "(" + converted + ")";
+      });
 
     const tokens = [];
     let index = 0;
@@ -137,6 +143,7 @@
         const operator = take().value;
         const right = parseTerm();
         value = operator === "+" ? value + right : value - right;
+        if (!Number.isFinite(value)) throw new Error("Intermediate result is outside the supported numeric range");
       }
       return value;
     }
@@ -152,6 +159,7 @@
         if (operator === "*") value *= right;
         else if (operator === "/") value /= right;
         else value %= right;
+        if (!Number.isFinite(value)) throw new Error("Intermediate result is outside the supported numeric range");
       }
       return value;
     }
@@ -164,7 +172,11 @@
 
     function parsePower() {
       const base = parsePrimary();
-      if (take("^")) return Math.pow(base, parseUnary());
+      if (take("^")) {
+        const result = Math.pow(base, parseUnary());
+        if (!Number.isFinite(result)) throw new Error("Power result is outside the supported numeric range");
+        return result;
+      }
       return base;
     }
 
@@ -197,7 +209,9 @@
           const argument = parseExpression();
           expect(")");
           nesting--;
-          return FUNCTIONS[name](argument);
+          const result = FUNCTIONS[name](argument);
+          if (!Number.isFinite(result)) throw new Error("Function result is outside the supported numeric range");
+          return result;
         }
 
         if (Object.prototype.hasOwnProperty.call(CONSTANTS, name)) {
