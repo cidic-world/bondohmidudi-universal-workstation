@@ -90,9 +90,37 @@ function evaluateExpression(source) {
   const add=()=>{let v=mul();while(peek()==="+"||peek()==="-"){const op=take(),r=mul();v=op==="+"?v+r:v-r;}return v;};
   const result=add();if(i!==t.length)throw new Error("Unexpected token: "+t[i]);if(!Number.isFinite(result))throw new Error("Result is not finite.");return result;
 }
+async function encryptWebhookSecret(secret,env){
+ const raw=Uint8Array.from(atob(env.WEBHOOK_ENCRYPTION_KEY||""),c=>c.charCodeAt(0));
+ if(raw.length!==32)throw new Error("WEBHOOK_ENCRYPTION_KEY must be base64 for 32 random bytes.");
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt"]);
+ const cipher=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(secret));
+ const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+ return "enc:v1:"+b64(iv)+":"+b64(cipher);
+}
+async function decryptWebhookSecret(stored,env){
+ if(!String(stored||"").startsWith("enc:v1:"))throw new Error("Legacy webhook secret must be rotated before delivery.");
+ const parts=stored.split(":"),raw=Uint8Array.from(atob(env.WEBHOOK_ENCRYPTION_KEY||""),c=>c.charCodeAt(0));
+ if(raw.length!==32)throw new Error("Webhook encryption key is unavailable.");
+ const from64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["decrypt"]);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:from64(parts[2])},key,from64(parts[3]));
+ return new TextDecoder().decode(plain);
+}
+async function verifyWebhookTarget(url,token){
+ const parsed=new URL(url);await assertPublicDnsHost(parsed.hostname);
+ parsed.searchParams.set("zerash_challenge",token);
+ const response=await fetch(parsed.toString(),{method:"GET",redirect:"manual",headers:{accept:"text/plain"},signal:AbortSignal.timeout(8000)});
+ if(!response.ok||response.status>=300)throw new Error("Endpoint must return a direct 2xx verification response.");
+ const body=await response.text();
+ if(body.length>512||body.trim()!==token)throw new Error("Endpoint did not return the exact verification token.");
+}
+
 async function sendWebhook(env,endpoint,eventType,payload,deliveryId) {
   const body=JSON.stringify(payload);const timestamp=String(Math.floor(Date.now()/1000));
-  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(endpoint.secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  let clearSecret;try{clearSecret=await decryptWebhookSecret(endpoint.secret,env);await assertPublicDnsHost(new URL(endpoint.url).hostname);}catch(e){return {status:0,error:String(e.message||"Webhook security validation failed").slice(0,200)};}
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(clearSecret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
   const sig=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(timestamp+"."+body));
   const hex=[...new Uint8Array(sig)].map(x=>x.toString(16).padStart(2,"0")).join("");
   let status=0,error="";
@@ -158,11 +186,27 @@ async function dashboard(request,env,uid,url) {
     let parsed;try{parsed=new URL(String(body.url||""));}catch{return json({error:"Enter a valid HTTPS webhook URL."},400,request.headers.get("Origin"));}
     const host=parsed.hostname.toLowerCase();
     if(parsed.protocol!=="https:"||parsed.username||parsed.password||(parsed.port&&parsed.port!=="443")||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".test")||host.endsWith(".example")||host.endsWith(".invalid")||host==="metadata.google.internal"||host.startsWith("[")||/^\d{1,3}(\.\d{1,3}){3}$/.test(host))return json({error:"Use a public HTTPS hostname on port 443. Local, reserved, credential-bearing and IP-literal destinations are not accepted."},400,request.headers.get("Origin"));
+    try{await assertPublicDnsHost(host);}catch(e){return json({error:"Webhook DNS validation failed: "+e.message},400,request.headers.get("Origin"));}
+    if(!env.WEBHOOK_ENCRYPTION_KEY)return json({error:"Webhook creation is unavailable until the server-side encryption key is configured."},503,request.headers.get("Origin"));
     const events=Array.isArray(body.events)?[...new Set(body.events.filter(x=>EVENTS.includes(x)))]:[];
     if(!events.length)return json({error:"Choose at least one supported event."},400,request.headers.get("Origin"));
-    const id=crypto.randomUUID(),secret="whsec_"+randomToken(32),now=Math.floor(Date.now()/1000);
-    await env.DB.prepare("INSERT INTO webhook_endpoints(id,firebase_uid,url,secret,events_json,status,created_at) VALUES(?,?,?,?,?,'active',?)").bind(id,uid,parsed.toString(),secret,JSON.stringify(events),now).run();
-    return json({id,url:parsed.toString(),secret,events,warning:"Save this signing secret now. It cannot be displayed again."},201,request.headers.get("Origin"));
+    const id=crypto.randomUUID(),secret="whsec_"+randomToken(32),verificationToken="zv_"+randomToken(24),now=Math.floor(Date.now()/1000);
+    const encrypted=await encryptWebhookSecret(secret,env);
+    await env.DB.prepare("INSERT INTO webhook_endpoints(id,firebase_uid,url,secret,events_json,status,created_at) VALUES(?,?,?,?,?,'active',?)").bind(id,uid,parsed.toString(),encrypted,JSON.stringify(events),now).run();
+    await env.DB.prepare("INSERT INTO webhook_security(endpoint_id,challenge_hash,verified_at) VALUES(?,?,NULL)").bind(id,await sha256(verificationToken)).run();
+    return json({id,url:parsed.toString(),secret,verificationToken,events,verified:false,warning:"Save the signing secret and verification token. Endpoint is inactive until verified."},201,request.headers.get("Origin"));
+  }
+  const verifyMatch=url.pathname.match(/^\/dashboard\/webhooks\/([a-f0-9-]+)\/verify$/);
+  if(verifyMatch && request.method==="POST"){
+    const row=await env.DB.prepare("SELECT e.url,s.challenge_hash,s.verified_at FROM webhook_endpoints e JOIN webhook_security s ON s.endpoint_id=e.id WHERE e.id=? AND e.firebase_uid=? AND e.status='active'").bind(verifyMatch[1],uid).first();
+    if(!row)return json({error:"Webhook endpoint not found."},404,request.headers.get("Origin"));
+    if(row.verified_at)return json({verified:true},200,request.headers.get("Origin"));
+    let body;try{body=await readJsonBody(request,1024);}catch(e){return json({error:e.message},400,request.headers.get("Origin"));}
+    const token=String(body.verificationToken||"");
+    if(!token||await sha256(token)!==row.challenge_hash)return json({error:"Invalid verification token."},400,request.headers.get("Origin"));
+    try{await verifyWebhookTarget(row.url,token);}catch(e){return json({error:e.message||"Endpoint verification failed."},400,request.headers.get("Origin"));}
+    await env.DB.prepare("UPDATE webhook_security SET verified_at=? WHERE endpoint_id=? AND verified_at IS NULL").bind(Math.floor(Date.now()/1000),verifyMatch[1]).run();
+    return json({verified:true},200,request.headers.get("Origin"));
   }
   const hookMatch=url.pathname.match(/^\/dashboard\/webhooks\/([a-f0-9-]+)$/);
   if(hookMatch && request.method==="DELETE"){
