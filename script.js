@@ -316,6 +316,7 @@ function computeBasic() {
     if (b === 0) { out.textContent = "Cannot divide by 0"; return null; }
     r = a / b; sign = "÷";
   }
+  if (!Number.isFinite(r)) { out.textContent = "Result exceeds the supported numeric range."; return null; }
   out.textContent = "Answer: " + round(r);
   return `${a} ${sign} ${b} = ${round(r)}`;
 }
@@ -350,9 +351,9 @@ function fromRad(v) {
   if (m === "grad") return v * 200 / Math.PI;
   return v * 180 / Math.PI;
 }
-function factorial(n) { if (n < 0 || !Number.isInteger(n)) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
-function nCr(n, r) { return factorial(n) / (factorial(r) * factorial(n - r)); }
-function nPr(n, r) { return factorial(n) / factorial(n - r); }
+function factorial(n) { return window.ZerashMathCore.factorial(n); }
+function nCr(n, r) { return window.ZerashMathCore.combinations(n, r); }
+function nPr(n, r) { return window.ZerashMathCore.permutations(n, r); }
 
 $("sci-btn").addEventListener("click", () => {
   const x = num("sci-x"), y = num("sci-y");
@@ -405,23 +406,16 @@ $("stat-btn").addEventListener("click", () => {
   const data = tokens.map(Number);
   if (!data.length || data.some(n => !Number.isFinite(n))) return $("stat-result").textContent = "Enter only valid finite numbers, separated by spaces or commas.";
   if (data.length > 10000) return $("stat-result").textContent = "Please limit the dataset to 10,000 values.";
-  const n = data.length;
-  const sorted = [...data].sort((a, b) => a - b);
-  const sum = data.reduce((a, b) => a + b, 0);
-  const mean = sum / n;
-  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-  const counts = {};
-  data.forEach(v => counts[v] = (counts[v] || 0) + 1);
-  const mode = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
-  const variance = data.reduce((a, v) => a + (v - mean) ** 2, 0) / n;
-  const std = Math.sqrt(variance);
-  const min = sorted[0], max = sorted[n - 1], range = max - min;
-
-  $("stat-result").textContent =
-    `N=${n}\nSum=${round(sum)}\nMean=${round(mean)}\nMedian=${round(median)}\nMode=${mode}\n` +
-    `Var=${round(variance)}\nStd=${round(std)}\nMin=${min}  Max=${max}  Range=${round(range)}`;
-  addLogEntry(`📈 Stats: N=${n}, mean=${round(mean)}, σ=${round(std)}`);
-  drawBarChart("stat-chart", data);
+  try {
+    const stats = window.ZerashMathCore.statistics(data);
+    $("stat-result").textContent =
+      `N=${stats.count}\nSum=${round(stats.sum)}\nMean=${round(stats.mean)}\nMedian=${round(stats.median)}\nMode=${stats.mode}\n` +
+      `Var=${round(stats.variance)}\nStd=${round(stats.standardDeviation)}\nMin=${stats.min}  Max=${stats.max}  Range=${round(stats.range)}`;
+    addLogEntry(`📈 Stats: N=${stats.count}, mean=${round(stats.mean)}, σ=${round(stats.standardDeviation)}`);
+    drawBarChart("stat-chart", data);
+  } catch (error) {
+    $("stat-result").textContent = "Error: " + error.message;
+  }
 });
 
 function drawBarChart(canvasId, values) {
@@ -464,7 +458,14 @@ $("matrix-btn").addEventListener("click", () => {
       for (let i=0;i<2;i++) for (let j=0;j<2;j++) C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j];
       out = `A×B = [[${C[0][0]}, ${C[0][1]}], [${C[1][0]}, ${C[1][1]}]]`;
     }
-    if (!/\[\[/.test(out) && !Number.isFinite(Number(out.split(" = ").pop()))) throw new Error("Matrix result exceeds the supported numeric range.");
+    if (op === "mul22") {
+      const values = out.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) || [];
+      if (values.length !== 4 || values.some(value => !Number.isFinite(Number(value)))) {
+        throw new Error("Matrix result exceeds the supported numeric range.");
+      }
+    } else if (!Number.isFinite(Number(out.split(" = ").pop()))) {
+      throw new Error("Matrix result exceeds the supported numeric range.");
+    }
     $("matrix-result").textContent = out;
     addLogEntry("🔢 " + out);
   } catch (err) { $("matrix-result").textContent = "Error: " + err.message; }
@@ -811,9 +812,9 @@ $("fin-btn").addEventListener("click", () => {
     } else if (mode === "loan") {
       requireValues([p,r,n], ["principal","monthly rate","payments"]);
       if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
-      if (r === 0) throw new Error("Zero-rate loan calculations are not yet supported in this mode.");
       const pow = Math.pow(1+r, n);
-      const M = p * r * pow / (pow - 1);
+      const M = r === 0 ? p / n : p * r * pow / (pow - 1);
+      if (!Number.isFinite(M)) throw new Error("Result exceeds the supported numeric range.");
       desc = `Monthly payment = ${round(M,2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "inflation") {
