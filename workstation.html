@@ -802,6 +802,59 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .module-panel .field-note {line-height:1.45}
 
 </style>
+<style>
+
+/* Prevent sidebar cards and formula cards from covering one another.
+   Keep every sidebar section in normal document flow with independent scrolling. */
+@media (min-width:1101px) {
+  .workstation-layout {align-items:start}
+  .formula-rail.left,.formula-rail.right {
+    position:sticky; top:14px; align-self:start;
+    display:flex; flex-direction:column; gap:10px;
+    min-width:0; max-height:calc(100vh - 28px);
+    overflow-x:hidden; overflow-y:auto;
+    overscroll-behavior:contain; scrollbar-gutter:stable;
+    padding:0 3px 12px 0;
+  }
+  .formula-rail.left > *, .formula-rail.right > * {
+    position:relative!important; inset:auto!important;
+    flex:0 0 auto; min-width:0; width:100%;
+    transform:none;
+  }
+  .workspace-nav {position:relative; z-index:0; flex:0 0 auto; overflow:visible}
+  .workspace-nav-results,.workspace-recent,.workspace-favourites,
+  .workspace-calculation-recent {position:relative; display:flex; flex-direction:column; gap:7px; min-width:0}
+  .workspace-module-card,.workspace-calculation-item {
+    position:relative; display:flex; flex:0 0 auto;
+    width:100%; min-width:0; height:auto; min-height:0;
+    transform:none!important; clear:both;
+  }
+  .workspace-calculation-item {
+    display:block; white-space:normal; overflow-wrap:anywhere;
+    word-break:break-word; line-height:1.45;
+  }
+  .formula-header {position:relative; flex:0 0 auto; margin-top:4px}
+  .formula-list {
+    position:relative; display:flex; flex-direction:column;
+    flex:0 1 auto; min-height:0; max-height:none;
+    overflow:visible; gap:9px; padding:2px 2px 8px;
+  }
+  .formula-card {
+    position:relative; display:block; flex:0 0 auto;
+    width:100%; min-width:0; height:auto; margin:0;
+    transform:none; animation:none;
+    overflow-wrap:anywhere; word-break:normal;
+  }
+  .formula-card:hover {transform:none}
+}
+@media (max-width:1100px) {
+  .formula-rail.left,.formula-rail.right {
+    position:relative; max-height:none; overflow:visible;
+  }
+  .formula-list {max-height:none; overflow:visible}
+}
+
+</style>
 </head>
 <body>
 
