@@ -265,7 +265,7 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url),origin=request.headers.get("Origin")||"";
     if(request.method==="OPTIONS")return allowedOrigin(origin,env)?new Response(null,{status:204,headers:cors(origin)}):json({error:"Origin not allowed."},403);
-    if(url.pathname==="/health"&&request.method==="GET")return json({status:"online",service:"Zerash API Platform"},200,allowedOrigin(origin,env)?origin:"");
+    if(url.pathname==="/health"&&request.method==="GET")return json({status:"online",service:"Zerash API Platform",securityVersion:2,webhookEncryptionReady:!!env.WEBHOOK_ENCRYPTION_KEY},200,allowedOrigin(origin,env)?origin:"");
     // Server-to-server API calls commonly have no Origin header. Permit those
     // with an API key; browser origins are still restricted by the allowlist.
     if(url.pathname.startsWith("/api/v1/")&&(request.method==="POST"||request.method==="GET")){
