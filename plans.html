@@ -72,7 +72,7 @@
     <div class="details">
       <div class="detail"><span>Calculator workstation</span><strong>Open access</strong><p class="muted">The existing browser-based calculator modules can be opened without signing in. Your local settings and history remain browser-side where supported.</p></div>
       <div class="detail"><span>Verified Zerash account</span><strong>Required for account services</strong><p class="muted">Email verification is required to use the developer dashboard, manage API keys and webhooks, check server-side membership, and start paid checkout.</p></div>
-      <div class="detail"><span>Paid plan enforcement</span><strong>Partially implemented</strong><p class="muted">All existing calculator modules remain free and open without sign-in. Verified accounts can use the developer API: Free includes 100 requests per rolling 30 days, Plus 10,000, and Professional 50,000. Professional also includes webhook automation. The server verifies the subscription record before applying quotas or allowing webhook creation.</p></div>
+      <div class="detail"><span>Paid plan enforcement</span><strong>Server-enforced; rollout pending</strong><p class="muted">All existing calculator modules remain free and open without sign-in. The API Worker code applies Free 100, Plus 10,000 and Professional 50,000 requests per rolling 30 days, with Professional-only verified webhooks. These updated limits and webhook controls become active after the secure Worker deployment and encryption-key setup.</p></div>
     </div>
     <p class="warning">Do not enter payment details for a live subscription: the M-Pesa service is still a sandbox integration. The listed Plus and Professional prices remain proposed launch prices.</p>
   </section>
