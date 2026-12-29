@@ -167,6 +167,7 @@ if (SR) {
     mic.textContent = "🎤";
     mic.title = "Speak numbers into this field";
     mic.setAttribute("aria-label", "Voice input");
+    mic.setAttribute("aria-pressed", "false");
     mic.type = "button";
     mic.style.margin = "0 0 0 4px";
     inp.parentNode.insertBefore(mic, inp.nextSibling);
@@ -202,7 +203,7 @@ if (SR) {
       };
       rec.onend = () => {
         if (activeRecognition === rec) activeRecognition = null;
-        mic.textContent = "🎙";
+        mic.textContent = "🎤";
         mic.title = "Speak numbers into this field";
         mic.classList.remove("is-listening");
         mic.setAttribute("aria-pressed", "false");
@@ -211,7 +212,9 @@ if (SR) {
       try { rec.start(); }
       catch (error) {
         activeRecognition = null;
-        mic.textContent = "🎙";
+        mic.textContent = "🎤";
+        mic.classList.remove("is-listening");
+        mic.setAttribute("aria-pressed", "false");
         toast("Could not start microphone. Try again.");
       }
     });
@@ -243,7 +246,7 @@ const themeToggle = $("theme-toggle");
 if (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches) {
   document.documentElement.setAttribute("data-theme", "dark");
 }
-document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "light");
+document.documentElement.setAttribute("data-theme", localStorage.getItem("theme") || "dark");
 document.documentElement.setAttribute("data-accent", localStorage.getItem("accent") || "blue");
 document.documentElement.setAttribute("data-density", localStorage.getItem("density") || "comfortable");
 document.documentElement.setAttribute("data-reduce-motion", localStorage.getItem("motion") || "false");
