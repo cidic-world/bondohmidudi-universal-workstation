@@ -1,0 +1,19 @@
+{
+  "name": "Zerash Universal Calculator",
+  "short_name": "Zerash",
+  "description": "Scientific, financial and everyday calculation workstation.",
+  "start_url": "/workstation.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050b1b",
+  "theme_color": "#050b1b",
+  "icons": [
+    {
+      "src": "/assets/zerash-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
