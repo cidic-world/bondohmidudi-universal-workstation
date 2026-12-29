@@ -28,6 +28,8 @@ on:
       - "hardening/**"
     paths:
       - "expression-parser.js"
+      - "math-core.js"
+      - "tests/math-core.test.js"
       - "special-input-validation.js"
       - "tests/special-input-validation.test.js"
       - "history-renderer.js"
