@@ -66,6 +66,16 @@
       <button class="btn" type="button" data-select-plan="professional">Choose Professional</button>
     </article>
   </section>
+  <section class="preview" aria-labelledby="access-title">
+    <h2 id="access-title">Account and feature access</h2>
+    <p class="muted">The calculator and account services have different access requirements. This describes the current implementation, not future plan promises.</p>
+    <div class="details">
+      <div class="detail"><span>Calculator workstation</span><strong>Open access</strong><p class="muted">The existing browser-based calculator modules can be opened without signing in. Your local settings and history remain browser-side where supported.</p></div>
+      <div class="detail"><span>Verified Zerash account</span><strong>Required for account services</strong><p class="muted">Email verification is required to use the developer dashboard, manage API keys and webhooks, check server-side membership, and start paid checkout.</p></div>
+      <div class="detail"><span>Paid plan enforcement</span><strong>Partially implemented</strong><p class="muted">The API platform applies server-verified plan quotas. Paid-only workstation feature gates are not yet implemented, so the feature lists above should not be treated as enforced entitlements.</p></div>
+    </div>
+    <p class="warning">Do not enter payment details for a live subscription: the M-Pesa service is still a sandbox integration. The listed Plus and Professional prices remain proposed launch prices.</p>
+  </section>
   <section class="zerash-ad-placement ad-slot-frame" aria-label="Advertisement"><span class="ad-slot-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9311288785864115" data-ad-slot="9599088454" data-ad-format="auto" data-full-width-responsive="true"></ins></section>
 <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   <section class="preview" aria-labelledby="membership-title">
@@ -76,7 +86,7 @@
       <div class="detail"><span>Billing status</span><strong id="current-status">Not subscribed</strong></div>
     </div>
     <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Refresh membership status</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
-    <p class="warning" id="membership-message" role="status" aria-live="polite">Sandbox checkout only. A paid plan is activated only after the backend verifies the completed Daraja sandbox transaction. Monthly renewal is user-initiated; no automatic recurring charge is configured. Premium feature enforcement is a separate integration step.</p>
+    <p class="warning" id="membership-message" role="status" aria-live="polite">Sandbox checkout only. A paid plan is activated only after the backend verifies the completed Daraja sandbox transaction. Monthly renewal is user-initiated; no automatic recurring charge is configured. The API quota is checked by the server, but premium workstation feature gates are not yet active. Paid membership currently does not unlock a defined set of calculator modules.</p>
   </section>
 </main>
 <footer class="page footer">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
