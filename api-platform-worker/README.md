@@ -1,32 +1,39 @@
 # Zerash API & Webhook Platform
 
-This is a separate Cloudflare Worker. It does not modify the calculator engine or the existing payments Worker.
+Separate Cloudflare Worker. It does not modify the calculator engine or remove free workstation tools.
 
-## Features
-- Firebase-verified developer dashboard.
-- API key creation (shown once), hashed storage and revocation.
-- REST calculation endpoint and usage endpoint.
-- Monthly request quotas based on the existing verified subscription record: Free 100, Plus 10,000, Professional 50,000.
-- Webhook endpoint registration for `calculation.completed` and `api.quota.warning`.
-- HMAC-SHA256 signed webhook deliveries, delivery logs and scheduled retries.
+## Enforced plan entitlements
 
-## Setup
-This Worker shares the existing D1 database using its own tables. From this directory:
+| Plan | Existing calculator modules | API quota (rolling 30 days) | Per-key burst limit | Webhooks |
+|---|---|---:|---:|---|
+| Free | All available | 100 | 60/minute | Not included |
+| Plus | All available | 10,000 | 120/minute | Not included |
+| Professional | All available | 50,000 | 300/minute | Included after endpoint verification |
 
-```powershell
+The server reads the subscription record from D1 and applies quotas and webhook creation permissions. Browser-side plan labels are not trusted. All current calculator modules remain free and do not require sign-in. Verified Firebase email is required for developer dashboard actions.
+
+## Deploy and database setup
+
+The GitHub Actions workflow runs the security unit tests, applies the idempotent D1 schema, dry-runs Wrangler and deploys the Worker. Manual setup from this directory:
+
+```sh
 npm install
+npm test
 npx wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql
 npx wrangler deploy
 ```
 
-The schema uses `CREATE TABLE IF NOT EXISTS`, so it adds only API-platform tables and leaves payment tables untouched. Run the schema command only once (or safely again if needed). The configured D1 ID is the existing Zerash Workstation database.
+Before enabling webhook creation, configure a Cloudflare Worker secret named `WEBHOOK_ENCRYPTION_KEY`. Generate 32 random bytes and base64-encode them locally, for example:
 
-After deployment, set the resulting Worker URL in the root `api-platform-config.js` file and commit it. The GitHub Pages dashboard then connects to this Worker.
+```sh
+openssl rand -base64 32
+npx wrangler secret put WEBHOOK_ENCRYPTION_KEY
+```
 
-## Dashboard
-Open `/api-platform.html`, sign in with a verified Zerash account, create/revoke keys, register/disable webhooks and view the monthly API quota. The dashboard links to `api-platform-guide.csv`, a spreadsheet-friendly guide for API key handling and webhook setup. Full API keys and webhook signing secrets are shown only once; copy and store them securely when generated.
+Paste the generated value only into the secure Wrangler prompt. Never commit it, put it in browser code, or send it in chat. Changing this key later requires planned secret rotation; old encrypted webhook records cannot be decrypted with a different key.
 
 ## API
+
 `POST /api/v1/calculate`
 
 ```http
@@ -38,18 +45,18 @@ Content-Type: application/json
 {"expression":"250 * 1.16"}
 ```
 
-Supported arithmetic includes +, -, *, /, ^, parentheses, constants `pi` and `e`, and single-argument functions: sin, cos, tan, sqrt, abs, log, log10, exp, floor, ceil and round.
+`GET /api/v1/usage` returns the current rolling 30-day usage and plan limit. Per-key fixed-window request limits are also applied server-side.
 
-`GET /api/v1/usage` returns the current rolling 30-day usage and limit.
+## Webhook ownership and signing
 
-## Webhook verification
-Each delivery includes:
-- `x-zerash-event`
-- `x-zerash-delivery`
-- `x-zerash-timestamp`
-- `x-zerash-signature: v1=<hex>`
+Only Professional accounts can create webhook endpoints. A new endpoint stays inactive until its owner proves control: the dashboard displays a one-time verification token; the endpoint must answer a GET request containing the `zerash_challenge` query parameter with that exact token as plain text. The dashboard then calls the owner-scoped verification route. Existing endpoints created before this change have no verification record and must be disabled and recreated.
 
-Verify HMAC-SHA256 over `timestamp + "." + raw_request_body` using the endpoint secret. Reject stale timestamps and compare signatures in constant time. Respond with any 2xx status. Failed deliveries retry on the five-minute Cron schedule with exponential backoff, up to eight attempts.
+Webhook signing secrets are encrypted with AES-GCM before being stored in D1. The raw secret is shown once. Deliveries include `x-zerash-event`, `x-zerash-delivery`, `x-zerash-timestamp` and `x-zerash-signature: v1=<hex>`. Verify HMAC-SHA256 over `timestamp + "." + raw_request_body`, reject stale timestamps, and compare signatures in constant time.
 
-## Security and readiness status
-This is an initial API sandbox MVP, not a production security certification. Dashboard create-key and register-webhook requests are now JSON-only and size-limited; unknown subscription plan labels safely fall back to the Free quota; webhook URLs reject credentials, non-HTTPS schemes, nonstandard ports, common local/reserved hostnames and IP-literal destinations. These checks are useful input hardening, but they do not fully prevent DNS rebinding or a public hostname resolving to a private network. Before production use, add DNS-aware egress protection, endpoint ownership verification, per-key burst rate limiting, delivery inspection/replay controls, stronger secret-at-rest protection, broader request validation, abuse monitoring, and independent security testing. Never expose API keys or webhook secrets in logs. Paid access is determined from the existing subscription table; billing/real-money activation is not implemented by this Worker.
+## SSRF / DNS safety limitation
+
+Registration and each delivery resolve both A and AAAA records through Cloudflare DNS and reject private, loopback, link-local, reserved, and non-global addresses. Redirects are disabled. This materially reduces SSRF risk, but a DNS lookup followed by a normal hostname fetch does not pin the resolved IP; a sophisticated DNS-rebinding / time-of-check-to-time-of-use attack is still possible. Do not describe this Worker as fully SSRF-proof or production-certified until webhook egress is routed through a dedicated proxy that pins and revalidates the destination IP at connection time, and an independent security review has passed.
+
+## Legacy records and readiness
+
+Legacy webhook records are not automatically delivered after the new verification requirement because they lack verification metadata and their secrets may be plaintext. Disable and recreate them after configuring the encryption key. The API Worker still requires independent security testing, abuse monitoring, and operational alerting before production certification. Billing and real-money activation remain separate from this Worker.
