@@ -959,8 +959,8 @@ const archHints = {
   "circle-seg": "A=Radius, B=Angle (°)",
   heron: "A, B, C = three sides",
   rebar: "A=Diameter (mm), B=Length (m)",
-  concrete: "A=Volume (m³), B=total mix parts override (default 7; fixed 1:2:4)",
-  beam: "Simply supported: A=centre point load (kN) or UDL (kN/m), B=span (m), C=1 point / 2 UDL"
+  concrete: "Approx. 1:2:4 mix: A=wet concrete volume (m³), B=total parts (default 7); uses 1.54 dry-volume factor and assumed bulk densities",
+  beam: "Bending-moment estimate only: simply supported; A=centre point load (kN) or full-span UDL (kN/m), B=span (m), C=1 point / 2 UDL; excludes shear, deflection and capacity checks"
 };
 $("arch-mode").addEventListener("change", e => $("arch-hint").textContent = archHints[e.target.value]);
 $("arch-hint").textContent = archHints["pythag"];
@@ -1011,9 +1011,12 @@ $("arch-btn").addEventListener("click", () => {
       requireValues([a], ["volume"]);
       if (a <= 0 || (Number.isFinite(b) && b <= 0)) throw new Error("Volume and any supplied mix-parts value must be positive.");
       const parts = Number.isFinite(b) ? b : 7;
-      const cement = (a / parts) * 1440;
-      const sand = (a / parts) * 2 * 1600;
-      const agg = (a / parts) * 4 * 1500;
+      // Approximate material quantities for 1:2:4 by loose volume.
+      // Convert wet concrete volume to dry constituent volume using a conventional 1.54 factor.
+      const dryVolume = a * 1.54;
+      const cement = (dryVolume / parts) * 1440;
+      const sand = (dryVolume / parts) * 2 * 1600;
+      const agg = (dryVolume / parts) * 4 * 1500;
       desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg`;
     } else if (mode === "beam") {
       requireValues([a,b,c], ["load","span","load type"]);
