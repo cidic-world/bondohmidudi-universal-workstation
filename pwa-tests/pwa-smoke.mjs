@@ -79,6 +79,20 @@ try{
  await page.locator("#fin-btn").click();
  if(!/100(?:\.00)?/.test(await page.locator("#fin-result").textContent()))throw new Error("Zero-interest loan calculation failed.");
 
+
+ await page.selectOption("#fin-mode","loan");
+ await page.locator("#fin-p").fill("10000");
+ await page.locator("#fin-r").fill("0.01");
+ await page.locator("#fin-n").fill("12");
+ await page.locator("#fin-btn").click();
+ if(!/888\.49/.test(await page.locator("#fin-result").textContent()))throw new Error("Fixed-rate loan reference case failed.");
+ await page.selectOption("#fin-mode","fire");
+ await page.locator("#fin-p").fill("100");
+ await page.locator("#fin-r").fill("0");
+ await page.locator("#fin-n").fill("100");
+ await page.locator("#fin-t").fill("300");
+ await page.locator("#fin-btn").click();
+ if(!/Reached target in 2 months/.test(await page.locator("#fin-result").textContent()))throw new Error("FIRE target projection reference case failed.");
  // Independent financial reference cases: compound, inflation, CAGR, break-even, tax and amortization.
  await page.selectOption("#module-select","finance");
  await page.selectOption("#fin-mode","compound");
