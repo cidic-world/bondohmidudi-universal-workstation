@@ -9,7 +9,7 @@ test("2x2 determinant matches independent reference",()=>{
 });
 test("3x3 determinant matches independent reference",()=>{
  assert.equal(m.det3([1,2,3,0,1,4,5,6,0]),1);
- assert.equal(m.det3([2,0,1,3,0,0,5,1,1]),-1);
+ assert.equal(m.det3([2,0,1,3,0,0,5,1,1]),3);
 });
 test("2x2 matrix multiplication matches independent reference",()=>{
  assert.deepEqual(m.multiply2([1,2,3,4],[5,6,7,8]),[19,22,43,50]);
