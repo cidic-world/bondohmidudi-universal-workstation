@@ -35,11 +35,13 @@ try{
  });
  if(manifest.display!=="standalone"||manifest.start_url!=="/workstation.html")throw new Error("Manifest display or start URL is incorrect.");
  const icon=manifest.icons?.find(x=>x.src);
- if(!icon)throw new Error("Manifest has no install icon.");
+ if(!icon||icon.type!=="image/svg+xml")throw new Error("Manifest install icon is missing or has an unexpected type.");
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
  await page.reload({waitUntil:"domcontentloaded"});
  const controlled=await page.evaluate(()=>!!navigator.serviceWorker.controller);
  if(!controlled)throw new Error("Service worker did not control the workstation after reload.");
+ const controllerScript=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL);
+ if(!controllerScript.endsWith("/service-worker.js"))throw new Error("Unexpected service worker controls the app.");
  if(!await page.locator("#module-select").count())throw new Error("Calculator module selector is missing.");
  await context.setOffline(true);
  await page.reload({waitUntil:"domcontentloaded"});
