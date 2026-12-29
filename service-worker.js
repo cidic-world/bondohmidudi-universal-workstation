@@ -28,7 +28,7 @@ self.addEventListener("fetch", event => {
     event.respondWith(fetch(request).then(response => {
       if (response.ok) {
         const copy = response.clone();
-        await caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        return caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).then(() => response);
       }
       return response;
     }).catch(async () => (await caches.match(request)) || (await caches.match("/workstation.html"))));
@@ -37,7 +37,7 @@ self.addEventListener("fetch", event => {
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
     if (response.ok && response.type === "basic") {
       const copy = response.clone();
-      await caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      return caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).then(() => response);
     }
     return response;
   })));
