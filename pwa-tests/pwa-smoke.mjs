@@ -46,6 +46,13 @@ try{
  if(!controllerScript.endsWith("/service-worker.js"))throw new Error("Unexpected service worker controls the app.");
  if(!await page.locator("#module-select").count())throw new Error("Calculator module selector is missing.");
 
+
+ // Verify every existing module remains reachable through the original selector.
+ const moduleValues=await page.locator("#module-select option").evaluateAll(options=>options.map(option=>option.value));
+ for(const value of moduleValues){
+  await page.selectOption("#module-select",value);
+  if(!await page.locator("#panel-"+value+".active").count())throw new Error("Module navigation failed for "+value+".");
+ }
  // Exercise representative calculator workflows at desktop and mobile widths.
  for (const viewport of [{width:1365,height:900},{width:390,height:844}]) {
   await page.setViewportSize(viewport);
