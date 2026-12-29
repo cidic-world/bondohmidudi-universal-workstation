@@ -1,0 +1,47 @@
+name: Mathematical module regression tests
+
+on:
+  pull_request:
+    paths:
+      - "math-core.js"
+      - "expression-parser.js"
+      - "input-validation.js"
+      - "script.js"
+      - "workstation.html"
+      - "tests/math-core.test.js"
+      - "tests/expression-parser.test.js"
+      - "tests/input-validation.test.js"
+      - ".github/workflows/math-regression.yml"
+  push:
+    branches:
+      - main
+      - "security/**"
+      - "hardening/**"
+    paths:
+      - "math-core.js"
+      - "expression-parser.js"
+      - "input-validation.js"
+      - "script.js"
+      - "workstation.html"
+      - "tests/math-core.test.js"
+      - "tests/expression-parser.test.js"
+      - "tests/input-validation.test.js"
+      - ".github/workflows/math-regression.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mathematical-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check mathematical module syntax
+        run: node --check script.js && node --check math-core.js && node --check expression-parser.js && node --check input-validation.js
+      - name: Run mathematical regression tests
+        run: node --test tests/math-core.test.js tests/expression-parser.test.js tests/input-validation.test.js
