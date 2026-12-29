@@ -56,13 +56,13 @@
     <article class="plan popular" data-plan-card="plus">
       <span class="ribbon">POPULAR</span><h2>Plus</h2><p class="desc">More room for personal projects and deeper workflows.</p>
       <div class="price">$4 <small>/ month</small></div><div class="note">Proposed launch price · Sandbox test amount configured separately</div>
-      <ul><li>Everything in Free</li><li>Extended calculation history</li><li>Higher AI request allowance</li><li>Save and organise projects</li><li>PDF and CSV exports</li><li>Personal formula library</li></ul>
+      <ul><li>Every existing free calculator module</li><li>10,000 API requests per rolling 30 days</li><li>120 API requests per minute per key</li><li>Verified account developer dashboard</li><li>Create and revoke API keys</li></ul>
       <button class="btn primary" type="button" data-select-plan="plus">Choose Plus</button>
     </article>
     <article class="plan" data-plan-card="professional">
       <h2>Professional</h2><p class="desc">Advanced tools for demanding individual workflows.</p>
       <div class="price">$8 <small>/ month</small></div><div class="note">Proposed launch price · Sandbox test amount configured separately</div>
-      <ul><li>Everything in Plus</li><li>Higher AI usage allowance</li><li>Advanced symbolic workspaces</li><li>Cloud-synchronised projects</li><li>Advanced calculation reports</li><li>Live project collaboration</li></ul>
+      <ul><li>Everything in Plus</li><li>50,000 API requests per rolling 30 days</li><li>300 API requests per minute per key</li><li>Webhook automation with endpoint verification</li><li>Signed webhook event notifications</li></ul>
       <button class="btn" type="button" data-select-plan="professional">Choose Professional</button>
     </article>
   </section>
@@ -72,7 +72,7 @@
     <div class="details">
       <div class="detail"><span>Calculator workstation</span><strong>Open access</strong><p class="muted">The existing browser-based calculator modules can be opened without signing in. Your local settings and history remain browser-side where supported.</p></div>
       <div class="detail"><span>Verified Zerash account</span><strong>Required for account services</strong><p class="muted">Email verification is required to use the developer dashboard, manage API keys and webhooks, check server-side membership, and start paid checkout.</p></div>
-      <div class="detail"><span>Paid plan enforcement</span><strong>Partially implemented</strong><p class="muted">The API platform applies server-verified plan quotas. Paid-only workstation feature gates are not yet implemented, so the feature lists above should not be treated as enforced entitlements.</p></div>
+      <div class="detail"><span>Paid plan enforcement</span><strong>Partially implemented</strong><p class="muted">All existing calculator modules remain free and open without sign-in. Verified accounts can use the developer API: Free includes 100 requests per rolling 30 days, Plus 10,000, and Professional 50,000. Professional also includes webhook automation. The server verifies the subscription record before applying quotas or allowing webhook creation.</p></div>
     </div>
     <p class="warning">Do not enter payment details for a live subscription: the M-Pesa service is still a sandbox integration. The listed Plus and Professional prices remain proposed launch prices.</p>
   </section>
@@ -86,7 +86,7 @@
       <div class="detail"><span>Billing status</span><strong id="current-status">Not subscribed</strong></div>
     </div>
     <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Refresh membership status</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
-    <p class="warning" id="membership-message" role="status" aria-live="polite">Sandbox checkout only. A paid plan is activated only after the backend verifies the completed Daraja sandbox transaction. Monthly renewal is user-initiated; no automatic recurring charge is configured. The API quota is checked by the server, but premium workstation feature gates are not yet active. Paid membership currently does not unlock a defined set of calculator modules.</p>
+    <p class="warning" id="membership-message" role="status" aria-live="polite">Sandbox checkout only. A paid plan is activated only after the backend verifies the completed Daraja sandbox transaction. Monthly renewal is user-initiated; no automatic recurring charge is configured. Existing calculator modules remain free on every plan. Plus and Professional add developer API capacity; Professional adds webhook automation. The API Worker verifies plan status server-side.</p>
   </section>
 </main>
 <footer class="page footer">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
