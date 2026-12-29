@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "expression-parser.js"
+      - "math-core.js"
+      - "tests/math-core.test.js"
       - "input-validation.js"
       - "special-input-validation.js"
       - "tests/special-input-validation.test.js"
