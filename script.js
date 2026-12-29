@@ -432,12 +432,18 @@ function drawBarChart(canvasId, values) {
   ctx.clearRect(0, 0, W, H);
   if (!values.length) return;
   const pad = 20;
-  const max = Math.max(...values, 1);
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  const span = max - min;
+  if (span === 0) return;
+  const innerH = H - pad * 2;
+  const baseline = pad + (max / span) * innerH;
+  const yFor = value => pad + ((max - value) / span) * innerH;
   const bw = (W - pad * 2) / values.length;
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--accent") || "#007bff";
-  values.forEach((v, i) => {
-    const h = (v / max) * (H - pad * 2);
-    ctx.fillRect(pad + i * bw, H - pad - h, bw * 0.8, h);
+  values.forEach((value, i) => {
+    const y = yFor(value);
+    ctx.fillRect(pad + i * bw, Math.min(baseline, y), bw * 0.8, Math.abs(baseline - y));
   });
 }
 
@@ -669,6 +675,9 @@ function buildAmortRows(P, rate, n) {
     const interest = bal * rate;
     const principal = i === n ? bal : M - interest;
     bal = Math.max(0, bal - principal);
+    if (![interest, principal, bal].every(Number.isFinite)) {
+      throw new Error("Amortization schedule exceeds the supported numeric range.");
+    }
     rows.push({
       n: i,
       interest: +interest.toFixed(2),
@@ -849,7 +858,11 @@ $("fin-btn").addEventListener("click", () => {
       requireValues([p,r,n,target], ["current balance","monthly rate","monthly contribution","target"]);
       if (p < 0 || r < -1 || n < 0 || target <= 0) throw new Error("Balances and contributions cannot be negative; rate must exceed -1 and target must be positive.");
       let bal = p, months = 0;
-      while (bal < target && months < 1200) { bal = bal * (1 + r) + n; months++; }
+      while (bal < target && months < 1200) {
+        bal = bal * (1 + r) + n;
+        months++;
+        if (!Number.isFinite(bal)) throw new Error("Projection exceeds the supported numeric range.");
+      }
       desc = months >= 1200 ? "Target not reached in 100 years." :
         `Reached target in ${months} months (${(months/12).toFixed(1)} years)`;
       $("amort-ui").style.display = "none";
