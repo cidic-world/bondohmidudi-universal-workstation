@@ -164,7 +164,7 @@ if (SR) {
   document.querySelectorAll("input[type=text],input[type=number]").forEach(inp => {
     const mic = document.createElement("button");
     mic.className = "mic-btn small";
-    mic.textContent = "🎙";
+    mic.textContent = "🎤";
     mic.title = "Speak numbers into this field";
     mic.setAttribute("aria-label", "Voice input");
     mic.type = "button";
@@ -180,7 +180,9 @@ if (SR) {
       rec.lang = "en-GB";
       rec.interimResults = true;
       rec.continuous = false;
-      mic.textContent = "🔴";
+      mic.textContent = "●";
+      mic.classList.add("is-listening");
+      mic.setAttribute("aria-pressed", "true");
       mic.title = "Listening… click to stop";
       toast("Listening… speak the number");
 
@@ -202,6 +204,8 @@ if (SR) {
         if (activeRecognition === rec) activeRecognition = null;
         mic.textContent = "🎙";
         mic.title = "Speak numbers into this field";
+        mic.classList.remove("is-listening");
+        mic.setAttribute("aria-pressed", "false");
         inp.dispatchEvent(new Event("change", { bubbles: true }));
       };
       try { rec.start(); }
