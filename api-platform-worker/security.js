@@ -9,7 +9,7 @@ export function isPublicDnsAddress(ip){
  const value=String(ip||"").toLowerCase().replace(/^\[|\]$/g,"");
  if(value.includes(".")&&!value.includes(":"))return !privateV4(value);
  if(!value.includes(":"))return false;
- if(value==="::"||value==="::1"||value.startsWith("fc")||value.startsWith("fd")||/^fe[89ab]/.test(value)||value.startsWith("ff")||value.startsWith("2001:db8")||value.startsWith("2001:0:")||value.startsWith("2002:"))return false;
+ if(value==="::"||value==="::1"||value.startsWith("fc")||value.startsWith("fd")||/^fe[89ab]/.test(value)||value.startsWith("ff")||value.startsWith("2001:db8")||value.startsWith("2001:0:")||value.startsWith("2001:2:")||value.startsWith("2001:10:")||value.startsWith("2001:20:")||value.startsWith("3fff:")||value.startsWith("2002:"))return false;
  const mapped=value.match(/(?:^|:)ffff:(\d+\.\d+\.\d+\.\d+)$/);
  if(mapped)return !privateV4(mapped[1]);
  const first=parseInt(value.split(":")[0]||"0",16);
