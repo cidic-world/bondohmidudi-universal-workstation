@@ -21,13 +21,6 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 .bottom{border-top:1px solid var(--line);padding:24px 0 32px;text-align:center;color:#7189af;font-size:.82rem}
 @media(max-width:720px){.page{width:min(100% - 28px,560px)}.nav{height:68px}.hero{padding:64px 0 48px}.features{grid-template-columns:1fr;padding-bottom:48px}h1{letter-spacing:-1.4px}.nav a{font-size:.82rem}}
 
-/* Advertising placements — reserved space for approved AdSense units */
-.ad-slot{width:100%;min-height:120px;margin:12px auto 34px;padding:18px;border:1px dashed rgba(125,170,235,.35);border-radius:16px;background:rgba(8,20,43,.48);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:#8fa7ca}
-.ad-slot .ad-label{font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:#7f96b9}
-.ad-slot .ad-placeholder{font-size:.88rem;color:#aabbd5}
-.ad-slot--banner{max-width:970px;min-height:120px}
-.ad-slot--footer{max-width:728px;min-height:100px;margin-top:0;margin-bottom:30px}
-@media(max-width:720px){.ad-slot{min-height:100px;margin:8px auto 28px;padding:14px}.ad-slot--footer{min-height:90px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -41,14 +34,14 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 <p class="lead">One intelligent workstation for everyday calculations, advanced mathematics, finance, statistics, conversions and more — designed to keep your work in one place.</p>
 <div class="actions"><a class="btn primary" href="workstation.html">Open Workstation&nbsp; →</a><a class="btn secondary" href="#features">Discover what’s inside</a><a class="btn secondary" href="plans.html">View Plans</a><a class="btn secondary" href="api-platform.html">Developer API</a><a class="btn secondary" href="https://zerash-marketpulse.pages.dev/">Explore MarketPulse&nbsp; ↗</a><a class="btn secondary" href="login.html">Sign In</a></div>
 </section>
-<section class="page" aria-label="Advertisement"><div class="ad-slot ad-slot--banner"><span class="ad-label">Advertisement</span><span class="ad-placeholder">Ad space reserved · Responsive banner placement</span></div></section>
+
 <section class="page features" id="features">
 <article class="feature"><div class="icon">🧮</div><h2>Everyday to advanced</h2><p>Move from basic arithmetic to scientific, statistical, matrix and symbolic calculations in one workspace.</p></article>
 <article class="feature"><div class="icon">📊</div><h2>Practical tools</h2><p>Explore finance, date and time, unit conversions, estimation, charts and QR code generation.</p></article>
 <article class="feature"><div class="icon">✦</div><h2>AI calculation assistant</h2><p>Ask questions, get help understanding calculations and work through problems with the integrated AI assistant.</p></article>
 </section>
 </main>
-<section class="page" aria-label="Advertisement"><div class="ad-slot ad-slot--footer"><span class="ad-label">Advertisement</span><span class="ad-placeholder">Ad space reserved · Secondary placement</span></div></section>
+
 <footer class="page bottom">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
 <script>
 document.getElementById('year').textContent=new Date().getFullYear();
