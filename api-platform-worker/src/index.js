@@ -39,9 +39,6 @@ async function planFor(uid,env) {
 }
 const limits={free:100,plus:10000,professional:50000};
 const burstLimits={free:60,plus:120,professional:300};
-function entitlements(plan){return {plan,calculator:{allExistingModules:true,signInRequired:false},api:{enabled:true,requestsPer30Days:limits[plan],burstPerMinute:burstLimits[plan]},webhooks:{enabled:plan==="professional",endpointVerificationRequired:true},cloudSync:false,liveCollaboration:false};}
-async function enforceRateLimit(env,key,limit){const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/60)*60;const row=await env.DB.prepare("INSERT INTO api_rate_limits(scope_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(scope_key) DO UPDATE SET window_start=excluded.window_start,request_count=CASE WHEN api_rate_limits.window_start=excluded.window_start THEN api_rate_limits.request_count+1 ELSE 1 END RETURNING request_count").bind(key,windowStart).first();return Number(row?.request_count||0)<=limit;}
-const burstLimits={free:60,plus:120,professional:300};
 function entitlements(plan){
  return {
   plan,
