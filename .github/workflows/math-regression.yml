@@ -24,6 +24,13 @@ on:
       - "security/**"
       - "hardening/**"
     paths:
+      - "engineering-analysis.js"
+      - "engineering-ui.js"
+      - "financial-analysis.js"
+      - "financial-ui.js"
+      - "service-worker.js"
+      - "tests/engineering-analysis.test.js"
+      - "tests/financial-analysis.test.js"
       - "math-core.js"
       - "expression-parser.js"
       - "input-validation.js"
