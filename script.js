@@ -370,7 +370,13 @@ $("sci-btn").addEventListener("click", () => {
     switch (op) {
       case "sin": r = Math.sin(toRad(x)); desc = `sin(${x})`; break;
       case "cos": r = Math.cos(toRad(x)); desc = `cos(${x})`; break;
-      case "tan": r = Math.tan(toRad(x)); desc = `tan(${x})`; break;
+      case "tan": {
+        const radians = toRad(x);
+        if (Math.abs(Math.cos(radians)) < 1e-12) {
+          throw new Error("Tangent is undefined at this angle.");
+        }
+        r = Math.tan(radians); desc = `tan(${x})`; break;
+      }
       case "asin": r = fromRad(Math.asin(x)); desc = `asin(${x})`; break;
       case "acos": r = fromRad(Math.acos(x)); desc = `acos(${x})`; break;
       case "atan": r = fromRad(Math.atan(x)); desc = `atan(${x})`; break;
