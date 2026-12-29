@@ -7,7 +7,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "db:init:local": "wrangler d1 execute zerash-workstation-payments --local --file=./schema.sql",
-    "db:init:remote": "wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql"
+    "db:init:remote": "wrangler d1 execute zerash-workstation-payments --remote --file=./schema.sql",
+    "test": "node --test security.test.js"
   },
   "devDependencies": {
     "wrangler": "^4.171.1"
