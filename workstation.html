@@ -740,6 +740,56 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <meta name="twitter:title" content="Online Scientific & Financial Calculator | Zerash Workstation">
 <meta name="twitter:description" content="Calculate with Zerash Universal Workstation: scientific maths, finance, statistics, conversions, charts and helpful calculation tools.">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9311288785864115" crossorigin="anonymous"></script>
+<style>
+
+/* Workspace navigation, search, favourites and responsive drawer */
+.workspace-nav {display:flex;flex-direction:column;gap:10px;min-width:0;padding:2px 0 12px;border-bottom:1px solid var(--border-color)}
+.workspace-nav-heading {display:flex;flex-direction:column;gap:3px}
+.workspace-nav-heading strong,.workspace-formula-heading strong {font:700 1rem "Space Grotesk",Inter,sans-serif;color:var(--text-main)}
+.workspace-eyebrow {font-size:.62rem;font-weight:800;letter-spacing:1.6px;color:var(--accent)}
+.workspace-search-label {font-size:.72rem;font-weight:700;color:var(--text-main)}
+.workspace-search-wrap {display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--border-color);border-radius:12px;background:var(--input-bg);color:var(--accent)}
+.workspace-search-wrap>span {font-size:1.4rem;line-height:1}
+.workspace-search-wrap input {margin:0;padding:10px 0;border:0;outline:0!important;box-shadow:none!important;background:transparent;min-width:0;font-size:.82rem}
+.workspace-search-hint,.workspace-formula-heading>span:last-child {font-size:.67rem;line-height:1.4;opacity:.72}
+.workspace-nav-results,.workspace-recent,.workspace-favourites {display:flex;flex-direction:column;gap:6px;min-width:0}
+.workspace-group {display:flex;flex-direction:column;gap:5px}
+.workspace-group h4,.workspace-formula-matches h4 {font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;opacity:.7;margin:8px 0 2px}
+.workspace-module-card {display:flex;align-items:stretch;gap:4px;padding:3px;border:1px solid var(--border-color);border-radius:11px;background:rgba(9,27,50,.48);min-width:0}
+.workspace-open-module {flex:1;min-width:0;width:auto;margin:0;padding:8px 9px;text-align:left;font-size:.74rem;line-height:1.25;color:var(--text-main);background:transparent;box-shadow:none;overflow-wrap:anywhere}
+.workspace-open-module:hover {background:var(--accent-soft);filter:none}
+.workspace-star {flex:0 0 34px;width:34px;min-height:34px;margin:0;padding:0;background:transparent;color:#f6cb65;border:0;box-shadow:none;font-size:1.05rem}
+.workspace-star:hover {background:var(--accent-soft);filter:none}
+.workspace-module-card.compact .workspace-open-module {font-size:.7rem;padding:6px 7px}
+.workspace-module-card.compact .workspace-star {flex-basis:28px;width:28px;min-height:28px}
+.workspace-subhead {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:.72rem;font-weight:800}
+.workspace-clear {width:auto;margin:0;padding:3px 7px;font-size:.64rem;background:transparent;color:var(--accent);box-shadow:none}
+.workspace-count {font-size:.66rem;color:var(--accent)}
+.workspace-empty {font-size:.68rem;line-height:1.4;opacity:.65;margin:2px 0;padding:6px 2px}
+.workspace-formula-heading {display:flex;flex-direction:column;gap:3px;margin:6px 0 2px}
+.workspace-formula-matches {padding:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--formula-bg)}
+.workspace-formula-match {font-size:.68rem;line-height:1.4;padding:5px 0;border-top:1px solid var(--border-color);overflow-wrap:anywhere}
+.workspace-mobile-toggle {display:none;width:auto;margin:0;padding:7px 10px;font-size:.75rem}
+@media(max-width:1100px) {
+  .formula-rail.left {max-height:none;overflow:visible}
+  .workspace-nav {max-width:100%}
+  .workspace-nav-results {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start}
+  .workspace-group {min-width:0}
+}
+@media(max-width:760px) {
+  .workspace-mobile-toggle {display:inline-flex;align-items:center;justify-content:center;align-self:flex-start}
+  .formula-rail.left {display:none!important}
+  .formula-rail.left.workspace-mobile-open {
+    display:flex!important;position:fixed;z-index:1000;inset:8px auto 8px 8px;
+    width:min(340px,calc(100vw - 16px));max-width:calc(100vw - 16px);
+    max-height:calc(100dvh - 16px);overflow-y:auto;padding:13px;
+    background:var(--card-bg);border:1px solid var(--border-color);border-radius:18px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);backdrop-filter:blur(24px);
+  }
+  .workspace-nav-results {display:flex}
+}
+
+</style>
 </head>
 <body>
 
@@ -1426,6 +1476,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script defer src="special-input-validation.js"></script>
 <script defer src="history-renderer.js"></script>
 <script defer src="script.js"></script>
+<script defer src="workstation-enhancements.js"></script>
 <script defer src="qr-generator.js"></script>
 <script defer src="ai-assistant.js"></script>
 <script defer src="/pwa-register.js"></script>
