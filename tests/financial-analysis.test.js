@@ -1,0 +1,14 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+require("../financial-analysis.js");
+const f=globalThis.ZerashFinancialAnalysis;
+test("compound interest matches independent reference case",()=>{const x=f.compound(1000,0.12,12,1);assert.ok(Math.abs(x.futureValue-1126.8250301319697)<1e-9);assert.ok(Math.abs(x.interest-126.8250301319697)<1e-9);});
+test("loan payment and totals match independent reference case",()=>{const x=f.loan(100000,0.01,12);assert.ok(Math.abs(x.monthlyPayment-8884.878867834166)<1e-8);assert.ok(Math.abs(x.totalPaid-106618.54641401)<1e-6);assert.ok(Math.abs(x.totalInterest-6618.54641401)<1e-6);});
+test("zero-rate loan amortizes principal evenly",()=>{const x=f.amortization(1200,0,12);assert.equal(x.monthlyPayment,100);assert.equal(x.rows[11].balance,0);assert.equal(x.totalInterest,0);});
+test("amortization rows reconcile principal and interest",()=>{const x=f.amortization(10000,0.01,12);assert.ok(Math.abs(x.rows.reduce((s,r)=>s+r.principal,0)-10000)<1e-8);assert.ok(x.rows.every(r=>r.interest>=0&&r.principal>0&&r.balance>=0));});
+test("inflation adjustment uses annual compounding",()=>{assert.equal(f.inflation(1000,0.05,2).adjustedAmount,1102.5);});
+test("ROI and CAGR match independent examples",()=>{assert.equal(f.roi(100,125).percent,25);assert.ok(Math.abs(f.cagr(100,121,2).percent-10)<1e-10);});
+test("break-even calculates contribution margin and units",()=>{const x=f.breakEven(10000,50,30);assert.equal(x.contribution,20);assert.equal(x.units,500);});
+test("two-band illustrative tax separates both bands",()=>{const x=f.illustrativeTax(1000,10,600,20);assert.equal(x.firstBandTax,60);assert.equal(x.secondBandTax,80);assert.equal(x.tax,140);assert.equal(x.net,860);});
+test("rejects invalid financial inputs and unsupported results",()=>{assert.throws(()=>f.loan(1000,-.01,12));assert.throws(()=>f.loan(1000,.01,0));assert.throws(()=>f.cagr(0,100,2));assert.throws(()=>f.breakEven(100,20,20));assert.throws(()=>f.illustrativeTax(100,101,50,10));});
