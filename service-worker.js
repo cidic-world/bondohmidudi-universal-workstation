@@ -13,6 +13,7 @@ const APP_SHELL = [
   "/financial-analysis.js",
   "/engineering-analysis.js",
   "/engineering-ui.js",
+  "/module-explanations.js",
   "/financial-ui.js",
   "/special-input-validation.js",
   "/history-renderer.js",
