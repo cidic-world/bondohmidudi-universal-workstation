@@ -855,6 +855,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 </style>
+<style>
+
+.financial-breakdown {margin:12px 0 4px;padding:13px;border:1px solid var(--border-color);border-left:3px solid var(--accent);border-radius:12px;background:var(--formula-bg);min-width:0}
+.financial-breakdown h4 {margin:0 0 9px;color:var(--accent);font-size:.86rem}
+.financial-breakdown-row {display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:6px 0;border-bottom:1px solid var(--border-color);font-size:.78rem}
+.financial-breakdown-row span {opacity:.78}
+.financial-breakdown-row strong {text-align:right;overflow-wrap:anywhere}
+.financial-formula,.financial-assumption {font-size:.72rem;line-height:1.5;margin:9px 0 0;overflow-wrap:anywhere}
+.financial-assumption {opacity:.72}
+
+</style>
 </head>
 <body>
 
@@ -1541,6 +1552,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <script defer src="special-input-validation.js"></script>
 <script defer src="history-renderer.js"></script>
 <script defer src="script.js"></script>
+<script defer src="financial-analysis.js"></script>
+<script defer src="financial-ui.js"></script>
 <script defer src="workstation-enhancements.js"></script>
 <script defer src="qr-generator.js"></script>
 <script defer src="ai-assistant.js"></script>
