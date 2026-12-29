@@ -4,6 +4,15 @@
 // UTILITIES
 // ============================================================
 const $ = id => document.getElementById(id);
+
+// Provide programmatic names for select controls without visible labels.
+document.querySelectorAll("select[id]").forEach(select => {
+  const hasLabel = select.labels && select.labels.length > 0;
+  if (!hasLabel && !select.hasAttribute("aria-label")) {
+    const name = select.id.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    select.setAttribute("aria-label", "Select " + name);
+  }
+});
 const num = id => window.ZerashInputValidation.readNumber($(id).value);
 const integer = id => window.ZerashInputValidation.readInteger($(id).value);
 const requireValues = (values, labels) => window.ZerashInputValidation.requireFinite(values, labels);
