@@ -104,6 +104,7 @@ async function sendWebhook(env,endpoint,eventType,payload,deliveryId) {
   return {status,error};
 }
 async function emitEvent(env,uid,eventType,data) {
+  if(await planFor(uid,env)!=="professional")return;
   const endpoints=await env.DB.prepare("SELECT * FROM webhook_endpoints WHERE firebase_uid=? AND status='active'").bind(uid).all();
   const now=Math.floor(Date.now()/1000);
   for(const ep of endpoints.results||[]){
