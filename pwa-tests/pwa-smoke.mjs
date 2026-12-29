@@ -26,6 +26,8 @@ try{
  const base="http://127.0.0.1:"+address.port;
  const response=await page.goto(base+"/workstation.html",{waitUntil:"domcontentloaded"});
  if(!response?.ok())throw new Error("Workstation did not load over HTTP.");
+ const workerSource=await (await fetch(base+"/service-worker.js")).text();
+ if(!workerSource.includes("zerash-shell-v2"))throw new Error("Expected current offline cache version was not found.");
  const manifest=await page.evaluate(async()=>{
   const link=document.querySelector('link[rel="manifest"]');
   if(!link)throw new Error("Manifest link is missing.");
