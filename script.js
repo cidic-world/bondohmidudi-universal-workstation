@@ -46,6 +46,11 @@ function evaluateExpression(input) {
   }
   return window.ZerashExpressionParser.evaluate(input);
 }
+function escapeMathHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[character]);
+}
 
 // ============================================================
 // HISTORY LOG
@@ -861,7 +866,7 @@ function drawGrowthChart(p, r, n, t) {
   const W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
-  const steps = Math.max(10, Math.floor(t * 12));
+  const steps = Math.max(10, Math.min(600, Math.floor(t * 12)));
   const points = [];
   for (let i = 0; i <= steps; i++) points.push(p * Math.pow(1 + r/n, n*(i/12)));
   const max = Math.max(...points);
@@ -913,6 +918,7 @@ $("roi-btn").addEventListener("click", () => {
       const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
       desc = `Tax ≈ ${round(tax, 2)}  (net ${round(income - tax, 2)})`;
     }
+    if (/(?:NaN|Infinity)/.test(desc)) throw new Error("Result exceeds the supported numeric range.");
     $("roi-result").textContent = desc;
     addLogEntry(`📊 ${desc}`);
   } catch (err) { $("roi-result").textContent = "Error: " + err.message; }
@@ -992,6 +998,7 @@ $("arch-btn").addEventListener("click", () => {
     } else {
       throw new Error("Choose a supported architectural calculation.");
     }
+    if (/(?:NaN|Infinity)/.test(desc)) throw new Error("Result exceeds the supported numeric range.");
     $("arch-result").textContent = desc;
     addLogEntry(`📐 ${desc.split("\n")[0]}`);
   } catch (err) { $("arch-result").textContent = "Error: " + err.message; }
@@ -1005,6 +1012,7 @@ $("roof-btn").addEventListener("click", () => {
   const angle = Math.atan(rise / run) * 180 / Math.PI;
   const slope = (rise / run) * 100;
   const rafter = Math.hypot(rise, run);
+  if (![angle, slope, rafter].every(Number.isFinite)) return $("roof-result").textContent = "Result exceeds the supported numeric range.";
   const out = `Pitch = ${round(angle,2)}°  |  Slope = ${round(slope,2)}%  |  Rafter length = ${round(rafter,4)}`;
   $("roof-result").textContent = out;
   addLogEntry(`🏠 ${out}`);
@@ -1019,6 +1027,10 @@ $("est-btn").addEventListener("click", () => {
   if (![L,W,C,coats].every(Number.isFinite) || L <= 0 || W <= 0 || C <= 0 || coats <= 0 || !Number.isInteger(coats) || coats > 100)
     return $("est-result").textContent = "Enter positive dimensions and coverage, and 1–100 whole coats.";
   const area = L * W, total = area * coats, units = Math.ceil(total / C);
+  if (![area, total, units].every(Number.isFinite)) {
+    $("est-result").textContent = "Estimate exceeds the supported numeric range.";
+    return;
+  }
   const out = `Area = ${round(area,2)} m² × ${coats} coat(s) = ${round(total,2)} m² → ${units} unit(s) needed`;
   $("est-result").textContent = out;
   addLogEntry(`🎨 ${out}`);
@@ -1175,6 +1187,7 @@ $("fuel-btn").addEventListener("click", () => {
   if (![d,e,p].every(Number.isFinite) || d < 0 || e <= 0 || p < 0)
     return $("fuel-result").textContent = "Enter non-negative distance and price, and positive fuel efficiency.";
   const liters = d / e, cost = liters * p;
+  if (![liters, cost].every(Number.isFinite)) return $("fuel-result").textContent = "Fuel estimate exceeds the supported numeric range.";
   const out = `Fuel needed: ${round(liters,2)} L  →  Cost: ${round(cost,2)}`;
   $("fuel-result").textContent = out;
   addLogEntry(`⛽ ${out}`);
@@ -1762,9 +1775,9 @@ if (moduleSelectEl) {
 
         if (stepsEl) {
           stepsEl.innerHTML =
-            `<strong>Type:</strong> ${desc}\n` +
-            `<strong>Input:</strong> ${input}\n` +
-            `<strong>Result:</strong> ${result.toString()}\n` +
+            `<strong>Type:</strong> ${escapeMathHtml(desc)}\n` +
+            `<strong>Input:</strong> ${escapeMathHtml(input)}\n` +
+            `<strong>Result:</strong> ${escapeMathHtml(result.toString())}\n` +
             `<strong>Note:</strong> Add the constant of integration C for indefinite integrals.`;
         }
         addLogEntry(`🧠 ∫ ${input} d${variable} = ${result.toString()}`);
@@ -1796,9 +1809,9 @@ if (moduleSelectEl) {
 
         if (stepsEl) {
           stepsEl.innerHTML =
-            `<strong>Simplified:</strong> ${simplified.toString()}\n` +
-            `<strong>Expanded:</strong>   ${expanded.toString()}\n` +
-            `<strong>Factored:</strong>   ${factored.toString()}`;
+            `<strong>Simplified:</strong> ${escapeMathHtml(simplified.toString())}\n` +
+            `<strong>Expanded:</strong>   ${escapeMathHtml(expanded.toString())}\n` +
+            `<strong>Factored:</strong>   ${escapeMathHtml(factored.toString())}`;
         }
         addLogEntry(`🧠 simplify(${input}) = ${simplified.toString()}`);
       } catch (err) {
@@ -1832,8 +1845,8 @@ if (moduleSelectEl) {
 
         if (stepsEl) {
           stepsEl.innerHTML =
-            `<strong>Input:</strong> ${input}\n` +
-            `<strong>Result:</strong> ${plain}\n` +
+            `<strong>Input:</strong> ${escapeMathHtml(input)}\n` +
+            `<strong>Result:</strong> ${escapeMathHtml(plain)}\n` +
             `<strong>Note:</strong> mathjs evaluated with full unit support (km, m, kg, s, etc.).`;
         }
         addLogEntry(`🧠 eval(${input}) = ${plain}`);
@@ -3053,7 +3066,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
       }
 
       stepsEl.innerHTML = "<strong>Steps</strong>\n" +
-        steps.map((s, i) => `${i + 1}. ${s}`).join("\n");
+        steps.map((s, i) => `${i + 1}. ${escapeMathHtml(s)}`).join("\n");
 
       // Add LaTeX button to this cell's output if not present
       attachLatexButtons();
