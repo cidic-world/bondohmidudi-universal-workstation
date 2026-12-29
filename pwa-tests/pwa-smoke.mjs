@@ -45,6 +45,44 @@ try{
  const controllerScript=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL);
  if(!controllerScript.endsWith("/service-worker.js"))throw new Error("Unexpected service worker controls the app.");
  if(!await page.locator("#module-select").count())throw new Error("Calculator module selector is missing.");
+
+ // Exercise representative calculator workflows at desktop and mobile widths.
+ for (const viewport of [{width:1365,height:900},{width:390,height:844}]) {
+  await page.setViewportSize(viewport);
+  await page.selectOption("#module-select","basic");
+  await page.locator("#calc-num1").fill("12");
+  await page.locator("#calc-num2").fill("3");
+  await page.locator("#calc-operation").selectOption("add");
+  await page.locator("#calc-btn").click();
+  await page.waitForFunction(()=>document.querySelector("#calc-result")?.textContent.includes("15"));
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+  if(overflow)throw new Error(`Horizontal page overflow at ${viewport.width}px viewport.`);
+ }
+ await page.selectOption("#module-select","electrical");
+ await page.selectOption("#ohm-mode","voltage");
+ await page.locator("#elec-a").fill("2");
+ await page.locator("#elec-b").fill("5");
+ await page.locator("#elec-btn").click();
+ if(!/10\s*V/.test(await page.locator("#elec-result").textContent()))throw new Error("Electrical voltage calculation failed.");
+ await page.selectOption("#module-select","finance");
+ await page.selectOption("#fin-mode","loan");
+ await page.locator("#fin-p").fill("1000");
+ await page.locator("#fin-r").fill("0");
+ await page.locator("#fin-n").fill("10");
+ await page.locator("#fin-btn").click();
+ if(!/100(?:\.00)?/.test(await page.locator("#fin-result").textContent()))throw new Error("Zero-interest loan calculation failed.");
+ await page.selectOption("#module-select","roi");
+ await page.selectOption("#roi-mode","roi");
+ await page.locator("#roi-a").fill("100");
+ await page.locator("#roi-b").fill("150");
+ await page.locator("#roi-btn").click();
+ if(!/50(?:\.00)?\s*%/.test(await page.locator("#roi-result").textContent()))throw new Error("ROI calculation failed.");
+ await page.selectOption("#module-select","architectural");
+ await page.selectOption("#arch-mode","pythag");
+ await page.locator("#arch-a").fill("3");
+ await page.locator("#arch-b").fill("4");
+ await page.locator("#arch-btn").click();
+ if(!/5(?:\.000000)?/.test(await page.locator("#arch-result").textContent()))throw new Error("Pythagorean calculation failed.");
  await context.setOffline(true);
  await page.reload({waitUntil:"domcontentloaded"});
  if(!await page.locator("#module-select").count())throw new Error("Workstation shell did not reload offline.");
