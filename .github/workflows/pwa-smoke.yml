@@ -1,0 +1,44 @@
+name: Zerash PWA smoke tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "pwa-tests/**"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "pwa-register.js"
+      - "workstation.html"
+      - "index.html"
+      - "assets/**"
+  pull_request:
+    paths:
+      - "pwa-tests/**"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "pwa-register.js"
+      - "workstation.html"
+      - "index.html"
+      - "assets/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pwa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pwa-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Test PWA manifest and offline workstation
+        run: npm test
