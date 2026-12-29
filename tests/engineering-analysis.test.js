@@ -1,0 +1,56 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+require("../engineering-analysis.js");
+const e=globalThis.ZerashEngineeringAnalysis;
+test("Ohm law and power calculations",()=>{
+ assert.equal(e.electrical("voltage",2,10).value,20);
+ assert.equal(e.electrical("current",12,4).value,3);
+ assert.equal(e.electrical("resistance",12,3).value,4);
+ assert.equal(e.electrical("power",12,2).value,24);
+});
+test("balanced three-phase real power",()=>{
+ const x=e.electrical("threephase",400,10,.8);
+ assert.ok(Math.abs(x.value-5542.562584220407)<1e-9);
+ assert.match(x.formula,/√3/);
+});
+test("divider, battery, LED resistor and RC time constant",()=>{
+ assert.equal(e.electrical("divider",12,1000,1000).value,6);
+ assert.equal(e.electrical("battery",5000,500).value,10);
+ assert.equal(e.electrical("led",12,2,20).value,500);
+ assert.equal(e.electrical("rc",1000,.0001).value,.1);
+});
+test("electrical functions reject invalid and overflow inputs",()=>{
+ assert.throws(()=>e.electrical("current",12,0));
+ assert.throws(()=>e.electrical("divider",12,0,100));
+ assert.throws(()=>e.electrical("threephase",400,10,1.1));
+ assert.throws(()=>e.electrical("led",2,2,20));
+ assert.throws(()=>e.electrical("power",Number.MAX_VALUE,2));
+});
+test("roof pitch uses consistent units and independent right-triangle values",()=>{
+ const x=e.roof(3,4);
+ assert.equal(x.angle,Math.atan(.75)*180/Math.PI);
+ assert.equal(x.slope,75);
+ assert.equal(x.rafter,5);
+ assert.throws(()=>e.roof(3,0));
+ assert.throws(()=>e.roof(-1,4));
+});
+test("architecture geometry formulas",()=>{
+ assert.equal(e.architecture("pythag",3,4).value,5);
+ assert.equal(e.architecture("volume",2,3,4).value,24);
+ assert.equal(e.architecture("trapezoid",4,6,3).value,15);
+ assert.ok(Math.abs(e.architecture("circle-seg",2,90).value-(Math.PI-2))<1e-12);
+ assert.equal(e.architecture("heron",3,4,5).value,6);
+});
+test("rebar and beam assumptions/formulas",()=>{
+ assert.ok(Math.abs(e.architecture("rebar",12,6).value-(144/162*6))<1e-12);
+ assert.equal(e.architecture("beam",10,4,1).value,10);
+ assert.equal(e.architecture("beam",5,4,2).value,10);
+ assert.match(e.architecture("beam",5,4,2).assumptions,/uniformly distributed/);
+});
+test("architecture rejects invalid dimensions and unsupported modes",()=>{
+ assert.throws(()=>e.architecture("volume",1,0,3));
+ assert.throws(()=>e.architecture("heron",1,2,3));
+ assert.throws(()=>e.architecture("beam",5,0,1));
+ assert.throws(()=>e.architecture("missing",1,2,3));
+});
