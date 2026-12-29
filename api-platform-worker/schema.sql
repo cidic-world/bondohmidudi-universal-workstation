@@ -48,3 +48,9 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
   FOREIGN KEY(endpoint_id) REFERENCES webhook_endpoints(id)
 );
 CREATE INDEX IF NOT EXISTS idx_webhook_retry ON webhook_deliveries(status, next_attempt_at);
+
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+  scope_key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0
+);
