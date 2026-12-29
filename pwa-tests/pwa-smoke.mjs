@@ -54,7 +54,7 @@ try{
   if(!await page.locator("#panel-"+value+".active").count())throw new Error("Module navigation failed for "+value+".");
  }
  // Exercise representative calculator workflows at desktop and mobile widths.
- for (const viewport of [{width:1365,height:900},{width:390,height:844}]) {
+ for (const viewport of [{width:1440,height:960},{width:1024,height:900},{width:768,height:900},{width:390,height:844}]) {
   await page.setViewportSize(viewport);
   await page.selectOption("#module-select","basic");
   await page.locator("#calc-num1").fill("12");
@@ -71,6 +71,15 @@ try{
  await page.locator("#elec-b").fill("5");
  await page.locator("#elec-btn").click();
  if(!/10\s*V/.test(await page.locator("#elec-result").textContent()))throw new Error("Electrical voltage calculation failed.");
+ await page.selectOption("#module-select","matrix");
+ await page.selectOption("#matrix-op","det2");
+ for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"]]) await page.locator("#"+id).fill(value);
+ await page.locator("#matrix-btn").click();
+ if (!/-2/.test(await page.locator("#matrix-result").textContent())) throw new Error("2x2 determinant reference case failed.");
+ await page.selectOption("#matrix-op","mul22");
+ for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"],["n00","5"],["n01","6"],["n10","7"],["n11","8"]]) await page.locator("#"+id).fill(value);
+ await page.locator("#matrix-btn").click();
+ if (!/19, 22.*43, 50/.test(await page.locator("#matrix-result").textContent())) throw new Error("2x2 matrix multiplication reference case failed.");
  await page.selectOption("#module-select","finance");
  await page.selectOption("#fin-mode","loan");
  await page.locator("#fin-p").fill("1000");
