@@ -187,6 +187,23 @@ try{
  await page.reload({waitUntil:"domcontentloaded"});
  if(!await page.locator("#module-select").count())throw new Error("Workstation shell did not reload offline.");
  if(!await page.locator("#panel-basic").count())throw new Error("Basic calculator panel is missing offline.");
+ // Confirm the app shell includes every same-origin script referenced by the workstation.
+ const localScripts=await page.locator("script[src]").evaluateAll(nodes=>nodes.map(node=>new URL(node.src,location.href)).filter(url=>url.origin===location.origin).map(url=>url.pathname));
+ const cachedScripts=await page.evaluate(async()=>{const cache=await caches.open("zerash-shell-v2");return (await cache.keys()).map(request=>new URL(request.url).pathname);});
+ const uncachedScripts=localScripts.filter(path=>!cachedScripts.includes(path));
+ if(uncachedScripts.length)throw new Error("Local workstation scripts are missing from the offline app shell: "+uncachedScripts.join(", "));
+ // Exercise core modules while the browser is offline, not just the static HTML shell.
+ await page.selectOption("#module-select","basic");
+ await page.locator("#calc-num1").fill("12");
+ await page.locator("#calc-num2").fill("3");
+ await page.locator("#calc-operation").selectOption("add");
+ await page.locator("#calc-btn").click();
+ if(!/15/.test(await page.locator("#calc-result").textContent()))throw new Error("Basic calculator did not calculate while offline.");
+ await page.selectOption("#module-select","matrix");
+ await page.selectOption("#matrix-op","det2");
+ for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"]]) await page.locator("#"+id).fill(value);
+ await page.locator("#matrix-btn").click();
+ if(!/-2/.test(await page.locator("#matrix-result").textContent()))throw new Error("Matrix calculator did not calculate while offline.");
  if(errors.length)throw new Error("Browser JavaScript errors: "+errors.join("; "));
  process.stdout.write("PWA smoke test passed: manifest, service-worker control, workstation shell and offline navigation.\n");
 }finally{
