@@ -28,7 +28,7 @@
     c: 299792458
   });
 
-  const UNIT_PATTERN = /(\d+(?:\.\d+)?)\s*(km|cm|mm|kg|g|m)\b/gi;
+  const UNIT_PATTERN = /((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(km|cm|mm|kg|g|m)\b/gi;
   const UNIT_SCALE = Object.freeze({
     km: 1000,
     cm: 0.01,
