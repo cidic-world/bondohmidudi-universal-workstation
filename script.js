@@ -469,14 +469,14 @@ $("matrix-btn").addEventListener("click", () => {
   let out;
   try {
     requireValues(ids.map(num), ids);
-    if (op === "det2") out = `det(A) = ${v("m00") * v("m11") - v("m01") * v("m10")}`;
+    if (op === "det2") out = `det(A) = ${window.ZerashMatrixAnalysis.det2([v("m00"),v("m01"),v("m10"),v("m11")])}`;
     else if (op === "det3") {
-      const a=v("m00"),b=v("m01"),c=v("m02"),d=v("m10"),e=v("m11"),f=v("m12"),g=v("m20"),h=v("m21"),i=v("m22");
-      out = `det(A) = ${a*(e*i - f*h) - b*(d*i - f*g) + c*(d*h - e*g)}`;
+      const values=["m00","m01","m02","m10","m11","m12","m20","m21","m22"].map(v);
+      out = `det(A) = ${window.ZerashMatrixAnalysis.det3(values)}`;
     } else {
-      const A=[[v("m00"),v("m01")],[v("m10"),v("m11")]], B=[[v("n00"),v("n01")],[v("n10"),v("n11")]], C=[[0,0],[0,0]];
-      for (let i=0;i<2;i++) for (let j=0;j<2;j++) C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j];
-      out = `A×B = [[${C[0][0]}, ${C[0][1]}], [${C[1][0]}, ${C[1][1]}]]`;
+      const A=[v("m00"),v("m01"),v("m10"),v("m11")], B=[v("n00"),v("n01"),v("n10"),v("n11")];
+      const C=window.ZerashMatrixAnalysis.multiply2(A,B);
+      out = `A×B = [[${C[0]}, ${C[1]}], [${C[2]}, ${C[3]}]]`;
     }
     if (op === "mul22") {
       const values = out.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi) || [];
