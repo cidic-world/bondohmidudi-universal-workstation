@@ -1,6 +1,5 @@
 (() => {
   "use strict";
-  if (document.getElementById("zerash-ai-assistant")) return;
   const host = document.getElementById("zerash-ai-assistant");
   if (!host) return;
   const chat = document.getElementById("zai-chat"), input = document.getElementById("zai-input"), status = document.getElementById("zai-status"), send = document.getElementById("zai-send");
