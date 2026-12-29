@@ -125,6 +125,27 @@ try{
  await page.locator("#arch-b").fill("4");
  await page.locator("#arch-btn").click();
  if(!/5(?:\.000000)?/.test(await page.locator("#arch-result").textContent()))throw new Error("Pythagorean calculation failed.");
+ await page.selectOption("#arch-mode","volume");
+ await page.locator("#arch-a").fill("2");
+ await page.locator("#arch-b").fill("3");
+ await page.locator("#arch-c").fill("4");
+ await page.locator("#arch-btn").click();
+ if(!/24(?:\.0000)? m³/.test(await page.locator("#arch-result").textContent()))throw new Error("Architectural volume reference case failed.");
+ await page.selectOption("#arch-mode","beam");
+ await page.locator("#arch-a").fill("10");
+ await page.locator("#arch-b").fill("4");
+ await page.locator("#arch-c").fill("1");
+ await page.locator("#arch-btn").click();
+ if(!/10(?:\.000)? kN·m/.test(await page.locator("#arch-result").textContent()))throw new Error("Point-load beam moment reference case failed.");
+ await page.locator("#arch-c").fill("2");
+ await page.locator("#arch-btn").click();
+ if(!/20(?:\.000)? kN·m/.test(await page.locator("#arch-result").textContent()))throw new Error("UDL beam moment reference case failed.");
+ await page.selectOption("#module-select","roof");
+ await page.locator("#roof-rise").fill("3");
+ await page.locator("#roof-run").fill("4");
+ await page.locator("#roof-btn").click();
+ if(!/36\.87/.test(await page.locator("#roof-result").textContent())||!/75/.test(await page.locator("#roof-result").textContent())||!/5(?:\.0000)?/.test(await page.locator("#roof-result").textContent()))throw new Error("Roof pitch 3-4-5 reference case failed.");
+
  await context.setOffline(true);
  await page.reload({waitUntil:"domcontentloaded"});
  if(!await page.locator("#module-select").count())throw new Error("Workstation shell did not reload offline.");
