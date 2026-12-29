@@ -1,6 +1,6 @@
 (() => {
  "use strict";
- const $=id=>document.getElementById(id), engine=window.ZerashEngineeringAnalysis;
+ const $=id=>document.getElementById(id), read=id=>$(id).value.trim()===""?NaN:Number($(id).value), engine=window.ZerashEngineeringAnalysis;
  if(!engine)return;
  function addPanel(id,title,items,formula,assumptions){
   let box=$(id);if(!box){box=document.createElement("section");box.id=id;box.className="engineering-breakdown";const target=$(id.replace("-breakdown","-result"));if(target)target.insertAdjacentElement("afterend",box);}
@@ -11,18 +11,18 @@
  }
  const fmt=(n,d=6)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
  $("elec-btn").addEventListener("click",()=>{
-  const mode=$("ohm-mode").value,a=Number($("elec-a").value),b=Number($("elec-b").value),c=Number($("elec-c").value);
+  const mode=$("ohm-mode").value,a=read("elec-a"),b=read("elec-b"),c=read("elec-c");
   try{const x=engine.electrical(mode,a,b,["threephase","divider","led"].includes(mode)?c:undefined);
    addPanel("elec-breakdown","Engineering formula & assumptions",[["Calculated value",fmt(x.value)+" "+x.unit]],x.formula,x.assumptions);
   }catch(err){addPanel("elec-breakdown","Engineering formula & assumptions",[["Validation",err.message]],"Not calculated","Correct the inputs before relying on a result.");}
  });
  $("roof-btn").addEventListener("click",()=>{
-  try{const x=engine.roof(Number($("roof-rise").value),Number($("roof-run").value));
+  try{const x=engine.roof(read("roof-rise"),read("roof-run"));
    addPanel("roof-breakdown","Roof geometry breakdown",[["Pitch angle",fmt(x.angle,2)+"°"],["Slope",fmt(x.slope,2)+"%"],["Rafter length",fmt(x.rafter)+" (same unit as inputs)"]],x.formula,x.assumptions);
   }catch(err){addPanel("roof-breakdown","Roof geometry breakdown",[["Validation",err.message]],"Not calculated","Correct the inputs before relying on a result.");}
  });
  $("arch-btn").addEventListener("click",()=>{
-  const mode=$("arch-mode").value,a=Number($("arch-a").value),b=Number($("arch-b").value),c=Number($("arch-c").value);
+  const mode=$("arch-mode").value,a=read("arch-a"),b=read("arch-b"),c=read("arch-c");
   try{
    if(["stairs","concrete"].includes(mode)){
     const msg=mode==="stairs"?"Stair layout is an estimate; check local building regulations, headroom, landing and stair geometry.":"Concrete quantities are approximate; mix ratio, dry-volume factor, aggregate grading, moisture and bulk densities vary by materials and supplier.";
