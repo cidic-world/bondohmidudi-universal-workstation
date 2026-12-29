@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { assertPublicDnsHost } from "./security.js";
 
 const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const EVENTS = ["calculation.completed", "api.quota.warning"];
@@ -37,6 +38,9 @@ async function planFor(uid,env) {
   return Object.hasOwn(limits,plan) ? plan : "free";
 }
 const limits={free:100,plus:10000,professional:50000};
+const burstLimits={free:60,plus:120,professional:300};
+function entitlements(plan){return {plan,calculator:{allExistingModules:true,signInRequired:false},api:{enabled:true,requestsPer30Days:limits[plan],burstPerMinute:burstLimits[plan]},webhooks:{enabled:plan==="professional",endpointVerificationRequired:true},cloudSync:false,liveCollaboration:false};}
+async function enforceRateLimit(env,key,limit){const now=Math.floor(Date.now()/1000),windowStart=Math.floor(now/60)*60;const row=await env.DB.prepare("INSERT INTO api_rate_limits(scope_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(scope_key) DO UPDATE SET window_start=excluded.window_start,request_count=CASE WHEN api_rate_limits.window_start=excluded.window_start THEN api_rate_limits.request_count+1 ELSE 1 END RETURNING request_count").bind(key,windowStart).first();return Number(row?.request_count||0)<=limit;}
 const burstLimits={free:60,plus:120,professional:300};
 function entitlements(plan){
  return {
@@ -126,6 +130,8 @@ async function apiKeyAuth(request,env) {
   return row;
 }
 async function dashboard(request,env,uid,url) {
+  const plan=await planFor(uid,env);
+  if(url.pathname==="/dashboard/entitlements" && request.method==="GET")return json({entitlements:entitlements(plan)},200,request.headers.get("Origin"));
   if(url.pathname==="/dashboard/keys" && request.method==="GET"){
     const rows=await env.DB.prepare("SELECT id,label,key_prefix,status,created_at,last_used_at FROM api_keys WHERE firebase_uid=? ORDER BY created_at DESC").bind(uid).all();
     return json({keys:rows.results||[]},200,request.headers.get("Origin"));
@@ -146,6 +152,7 @@ async function dashboard(request,env,uid,url) {
     return json({webhooks:(rows.results||[]).map(x=>({...x,events:JSON.parse(x.events_json)}))},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/webhooks" && request.method==="POST"){
+    if(plan!=="professional")return json({error:"Webhook automation is included with Professional. Existing calculator tools remain free."},403,request.headers.get("Origin"));
     let body;try{body=await readJsonBody(request,4096);}catch(e){return json({error:e.message},400,request.headers.get("Origin"));}
     let parsed;try{parsed=new URL(String(body.url||""));}catch{return json({error:"Enter a valid HTTPS webhook URL."},400,request.headers.get("Origin"));}
     const host=parsed.hostname.toLowerCase();
@@ -173,6 +180,7 @@ async function handleApi(request,env,url) {
   let key;
   try{key=await apiKeyAuth(request,env);}catch(e){return json({error:e.message==="INVALID_API_KEY"?"Invalid or revoked API key.":"A valid Zerash API key is required."},401);}
   const plan=await planFor(key.firebase_uid,env);
+  if(!await enforceRateLimit(env,"api:"+key.id,burstLimits[plan]))return json({error:"Per-key request rate limit reached. Try again in a minute.",plan,limit:burstLimits[plan],window:"1 minute"},429);
   const month=Math.floor(Date.now()/1000)-30*86400;
   const count=await env.DB.prepare("SELECT COUNT(*) AS total FROM api_usage WHERE firebase_uid=? AND created_at>=?").bind(key.firebase_uid,month).first();
   if(Number(count?.total||0)>=limits[plan]){await recordUsage(env,key.firebase_uid,key.id,url.pathname,429);return json({error:"Monthly API quota reached.",plan,limit:limits[plan]},429);}
