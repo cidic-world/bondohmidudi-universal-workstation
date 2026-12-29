@@ -55,3 +55,11 @@ test("enforces input, token, and nesting limits", () => {
   assert.throws(() => evaluate("1+".repeat(130) + "1"), /too long|too complex/i);
   assert.throws(() => evaluate("(".repeat(33) + "1" + ")".repeat(33)), /nesting/i);
 });
+
+
+test("rejects overflow in intermediate operations and unit conversions", () => {
+  assert.throws(() => evaluate("1e308*2/2"), /numeric range/i);
+  assert.throws(() => evaluate("1e308km"), /numeric range/i);
+  assert.throws(() => evaluate("tan(90)"), /undefined/i);
+  assert.throws(() => evaluate("tan(270)"), /undefined/i);
+});
