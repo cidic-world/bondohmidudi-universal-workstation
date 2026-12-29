@@ -62,8 +62,8 @@ async function load(){
  if(!user)return;
  try{
   const [usage,keys,hooks]=await Promise.all([call("/dashboard/usage"),call("/dashboard/keys"),call("/dashboard/webhooks")]);
-  currentPlan=usage.plan||"free";const burst=usage.burstLimit||({free:60,plus:120,professional:300}[currentPlan]||60);
-  $("used").textContent=usage.used;$("quota").textContent=currentPlan+" plan · "+usage.limit+" requests / 30 days · "+burst+" / minute. Webhooks: "+(currentPlan==="professional"?"Professional entitlement":"Professional only")+".";
+  currentPlan=usage.plan||"free";const burstText=usage.burstLimit?usage.burstLimit+" / minute":"burst limits pending secure Worker deployment";
+  $("used").textContent=usage.used;$("quota").textContent=currentPlan+" plan · "+usage.limit+" requests / 30 days · "+burstText+". Webhooks: "+(currentPlan==="professional"?"Professional entitlement":"Professional only")+".";
   $("create-hook").disabled=!(securityReady&&currentPlan==="professional");
   $("keys").replaceChildren(el("p","muted","Your API keys"));
   keys.keys.forEach(k=>{const row=el("div","item");const left=el("div","",k.label);left.append(el("small","",k.key_prefix+"… · "+k.status));const btn=el("button","danger","Revoke");btn.className="danger";btn.onclick=async()=>{try{await call("/dashboard/keys/"+k.id,{method:"DELETE"});await load();message("API key revoked.");}catch(e){message(e.message,true);}};row.append(left,btn);$("keys").append(row);});
