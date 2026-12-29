@@ -8,6 +8,7 @@ on:
       - "module-explanations.js"
       - "financial-analysis.js"
       - "financial-ui.js"
+      - "matrix-analysis.js"
       - "math-core.js"
       - "expression-parser.js"
       - "input-validation.js"
@@ -15,6 +16,7 @@ on:
       - "workstation.html"
       - "tests/engineering-analysis.test.js"
       - "tests/financial-analysis.test.js"
+      - "tests/matrix-analysis.test.js"
       - "tests/math-core.test.js"
       - "tests/expression-parser.test.js"
       - "tests/input-validation.test.js"
@@ -56,6 +58,6 @@ jobs:
         with:
           node-version: 22
       - name: Check mathematical module syntax
-        run: node --check script.js && node --check engineering-analysis.js && node --check engineering-ui.js && node --check module-explanations.js && node --check financial-analysis.js && node --check financial-ui.js && node --check math-core.js && node --check expression-parser.js && node --check input-validation.js
+        run: node --check script.js && node --check matrix-analysis.js && node --check engineering-analysis.js && node --check engineering-ui.js && node --check module-explanations.js && node --check financial-analysis.js && node --check financial-ui.js && node --check math-core.js && node --check expression-parser.js && node --check input-validation.js
       - name: Run mathematical regression tests
-        run: node --test tests/engineering-analysis.test.js tests/financial-analysis.test.js tests/math-core.test.js tests/expression-parser.test.js tests/input-validation.test.js
+        run: node --test tests/matrix-analysis.test.js tests/engineering-analysis.test.js tests/financial-analysis.test.js tests/math-core.test.js tests/expression-parser.test.js tests/input-validation.test.js
