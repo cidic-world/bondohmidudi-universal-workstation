@@ -38,6 +38,8 @@
       <div class="workspace-nav-results" id="workspace-nav-results"></div>
       <div class="workspace-subhead"><span>Recently opened</span><button type="button" class="workspace-clear" id="workspace-clear-recent">Clear</button></div>
       <div class="workspace-recent" id="workspace-recent"></div>
+      <div class="workspace-subhead"><span>Recent calculations</span><span class="workspace-count" id="workspace-log-count">0</span></div>
+      <div class="workspace-calculation-recent" id="workspace-calculation-recent"><p class="workspace-empty">Your calculation log will appear here.</p></div>
       <div class="workspace-subhead"><span>Favourites</span><span class="workspace-count" id="workspace-fav-count">0</span></div>
       <div class="workspace-favourites" id="workspace-favourites"></div>
       <div class="workspace-formula-heading"><span class="workspace-eyebrow">REFERENCE</span><strong>Formula &amp; explanation</strong><span>Formula cards update with the selected calculator.</span></div>
@@ -58,6 +60,8 @@
     const search = nav.querySelector("#workspace-search");
     const recentHost = nav.querySelector("#workspace-recent");
     const favoritesHost = nav.querySelector("#workspace-favourites");
+    const calculationRecentHost = nav.querySelector("#workspace-calculation-recent");
+    const calculationCount = nav.querySelector("#workspace-log-count");
     const formulaHint = nav.querySelector("#workspace-search-hint");
 
     function remember(id) {
@@ -92,6 +96,25 @@
       card.append(open, star);
       return card;
     }
+    function renderRecentCalculations() {
+      const log = document.getElementById("history-log");
+      const entries = log ? Array.from(log.querySelectorAll(".history-item")).slice(0, 5) : [];
+      calculationRecentHost.replaceChildren();
+      calculationCount.textContent = String(entries.length);
+      if (!entries.length) {
+        const empty = document.createElement("p");
+        empty.className = "workspace-empty";
+        empty.textContent = "Your calculation log will appear here.";
+        calculationRecentHost.append(empty);
+        return;
+      }
+      entries.forEach(entry => {
+        const item = document.createElement("div");
+        item.className = "workspace-calculation-item";
+        item.textContent = entry.textContent.trim().replace(/\\s+/g, " ");
+        calculationRecentHost.append(item);
+      });
+    }
     function renderLists() {
       recentHost.replaceChildren();
       const recentItems = recent.map(id => optionMap.get(id)).filter(Boolean);
@@ -102,6 +125,7 @@
       nav.querySelector("#workspace-fav-count").textContent = String(favItems.length);
       if (!favItems.length) favoritesHost.innerHTML = '<p class="workspace-empty">Star a calculator to keep it here.</p>';
       favItems.forEach(item => favoritesHost.append(makeModuleCard(item, true)));
+      renderRecentCalculations();
     }
     function renderSearch() {
       const query = search.value.trim().toLowerCase();
@@ -172,5 +196,7 @@
       if (target) formulaObserver.observe(target, { childList:true, subtree:true, characterData:true });
     });
     renderLists(); renderSearch(); remember(select.value);
+    const historyLog = document.getElementById("history-log");
+    if (historyLog) new MutationObserver(renderRecentCalculations).observe(historyLog, { childList:true, subtree:true, characterData:true });
   });
 })();
