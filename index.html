@@ -22,6 +22,8 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 @media(max-width:720px){.page{width:min(100% - 28px,560px)}.nav{height:68px}.hero{padding:64px 0 48px}.features{grid-template-columns:1fr;padding-bottom:48px}h1{letter-spacing:-1.4px}.nav a{font-size:.82rem}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.info-section{padding:10px 0 76px}.section-heading{text-align:center;max-width:760px;margin:0 auto 28px}.section-heading h2,.howto h2,.faq>h2{font-size:clamp(1.55rem,3vw,2.2rem);margin:16px 0 12px}.section-heading .lead{font-size:1rem}.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.info-card,.howto,.faq{padding:23px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}.info-card h3,.faq h3{margin:0 0 8px;font-size:1rem}.info-card p,.faq p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.7}.howto{margin-top:18px}.howto h2,.faq>h2{margin-top:0}.howto ol{color:var(--muted);line-height:1.9;padding-left:22px}.howto .btn{margin-top:8px}.faq{margin-top:18px}.faq article{padding:15px 0;border-top:1px solid var(--line)}.faq a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}.faq article:last-child{padding-bottom:0}@media(max-width:720px){.info-section{padding-bottom:48px}.info-grid{grid-template-columns:1fr}.info-card,.howto,.faq{padding:19px}}
 </style>
 <link rel="canonical" href="https://zerashcalculator.store/">
 <meta property="og:type" content="website">
@@ -48,10 +50,27 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 <div class="actions"><a class="btn primary" href="workstation.html">Open Workstation&nbsp; →</a><a class="btn secondary" href="#features">Discover what’s inside</a><a class="btn secondary" href="plans.html">View Plans</a><a class="btn secondary" href="api-platform.html">Developer API</a><a class="btn secondary" href="https://zerash-marketpulse.pages.dev/">Explore MarketPulse&nbsp; ↗</a><a class="btn secondary" href="login.html">Sign In</a></div>
 </section>
 
-<section class="page features" id="features">
-<article class="feature"><div class="icon">🧮</div><h2>Everyday to advanced</h2><p>Move from basic arithmetic to scientific, statistical, matrix and symbolic calculations in one workspace.</p></article>
-<article class="feature"><div class="icon">📊</div><h2>Practical tools</h2><p>Explore finance, date and time, unit conversions, estimation, charts and QR code generation.</p></article>
-<article class="feature"><div class="icon">✦</div><h2>AI calculation assistant</h2><p>Ask questions, get help understanding calculations and work through problems with the integrated AI assistant.</p></article>
+<section class="page features" id="features" aria-label="Calculator features">
+<article class="feature"><div class="icon" aria-hidden="true">🧮</div><h2>Scientific and everyday calculator</h2><p>Handle everyday arithmetic and more advanced mathematical work, including scientific, statistical, matrix and symbolic calculations.</p></article>
+<article class="feature"><div class="icon" aria-hidden="true">📊</div><h2>Financial and practical calculators</h2><p>Work through financial calculations, date and time questions, unit conversions, estimates, charts and QR code generation in one place.</p></article>
+<article class="feature"><div class="icon" aria-hidden="true">✦</div><h2>AI calculation assistance</h2><p>Get help understanding calculation questions and exploring the steps behind a problem with the integrated AI assistant.</p></article>
+</section>
+<section class="page info-section">
+<div class="section-heading"><span class="eyebrow">One workspace, many tasks</span><h2>What can you calculate with Zerash?</h2><p class="lead">Zerash Universal Calculator brings a collection of online calculation tools together, so you can move between different types of tasks without switching websites.</p></div>
+<div class="info-grid">
+<article class="info-card"><h3>Maths and scientific calculations</h3><p>Use arithmetic and scientific functions for study, everyday problem-solving and more advanced mathematical exploration.</p></article>
+<article class="info-card"><h3>Finance and planning</h3><p>Explore financial calculations and planning tools to help you understand figures, compare scenarios and organise estimates.</p></article>
+<article class="info-card"><h3>Statistics and data</h3><p>Work with statistical and matrix tools, and use charts to make numerical information easier to explore.</p></article>
+<article class="info-card"><h3>Conversions and utilities</h3><p>Convert units, work with dates and time, and create QR codes using practical tools in the workstation.</p></article>
+</div>
+<div class="howto"><h2>How to use the online calculator</h2><ol><li>Open the Zerash Workstation.</li><li>Select the calculator or tool that matches your task.</li><li>Enter your values and use the available controls to calculate or explore the result.</li></ol><a class="btn primary" href="workstation.html">Start calculating&nbsp; →</a></div>
+<div class="faq">
+<h2>Frequently asked questions</h2>
+<article><h3>Is Zerash Universal Calculator free to use?</h3><p>A Free plan is listed on the plans page. Check the current plan details there for the features included.</p></article>
+<article><h3>What types of calculations are available?</h3><p>The workstation includes everyday and scientific maths, finance, statistics, conversions, charts, QR code generation and symbolic calculation tools.</p></article>
+<article><h3>Can I use Zerash on a phone?</h3><p>The workstation includes responsive layout adjustments for smaller screens. Open it in your mobile browser to use the available tools.</p></article>
+<article><h3>Where can I find membership and developer information?</h3><p>Visit the <a href="plans.html">membership plans</a> page for plan details or the <a href="api-platform.html">developer API platform</a> for integration information.</p></article>
+</div>
 </section>
 </main>
 
