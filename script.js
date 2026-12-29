@@ -602,8 +602,9 @@ $("elec-btn").addEventListener("click", () => {
     if (!required) throw new Error("Choose a valid electrical calculation.");
     requireValues(required, ["first value","second value","third value"]);
     if (["current","resistance","battery","rc"].includes(mode) && b === 0) throw new Error("The divisor or load value must be greater than zero.");
-    if (mode === "threephase" && (c < 0 || c > 1)) throw new Error("Power factor must be between 0 and 1.");
-    if (mode === "divider" && (b < 0 || c < 0 || b + c === 0)) throw new Error("Resistances must be non-negative and not both zero.");
+    if (mode === "threephase" && (a < 0 || b < 0 || c < 0 || c > 1)) throw new Error("Line voltage and current must be non-negative; power factor must be between 0 and 1.");
+    if (mode === "divider" && (b <= 0 || c <= 0)) throw new Error("Both voltage-divider resistances must be greater than zero.");
+    if (mode === "rc" && (a <= 0 || b <= 0)) throw new Error("Resistance and capacitance must both be greater than zero.");
     if (mode === "battery" && (a <= 0 || b <= 0)) throw new Error("Capacity and load must be positive.");
     if (mode === "led" && (a <= b || c <= 0)) throw new Error("Supply voltage must exceed LED forward voltage and current must be positive.");
     switch (mode) {
@@ -617,6 +618,15 @@ $("elec-btn").addEventListener("click", () => {
       case "led": desc = `R = (${a} − ${b})/${c/1000} = ${round((a-b)/(c/1000))} Ω`; break;
       case "rc": desc = `τ = ${a} × ${b} = ${round(a*b)} s`; break;
     }
+    const computed = mode === "voltage" ? a*b :
+      mode === "current" || mode === "resistance" ? a/b :
+      mode === "power" ? a*b :
+      mode === "threephase" ? Math.sqrt(3)*a*b*c :
+      mode === "divider" ? a*c/(b+c) :
+      mode === "battery" ? a/b :
+      mode === "led" ? (a-b)/(c/1000) :
+      mode === "rc" ? a*b : NaN;
+    if (!Number.isFinite(computed)) throw new Error("Result exceeds the supported numeric range.");
     out.textContent = desc;
     addLogEntry(`⚡ ${desc}`);
   } catch (err) { out.textContent = "Error: " + err.message; }
@@ -933,7 +943,7 @@ $("roi-btn").addEventListener("click", () => {
       const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
       desc = `Tax ≈ ${round(tax, 2)}  (net ${round(income - tax, 2)})`;
     }
-    if (/(?:NaN|Infinity)/.test(desc)) throw new Error("Result exceeds the supported numeric range.");
+    if (/(?:NaN|Infinity)/.test(desc) || !desc) throw new Error("Result exceeds the supported numeric range.");
     $("roi-result").textContent = desc;
     addLogEntry(`📊 ${desc}`);
   } catch (err) { $("roi-result").textContent = "Error: " + err.message; }
