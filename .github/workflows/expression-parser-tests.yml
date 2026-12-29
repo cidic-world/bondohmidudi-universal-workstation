@@ -12,6 +12,10 @@ on:
       - "tests/history-renderer.test.js"
       - "script.js"
       - "workstation.html"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "pwa-register.js"
+      - "pwa-tests/**"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
   push:
@@ -45,3 +49,12 @@ jobs:
           node-version: 22
       - name: Run calculator validation and security regression tests
         run: node --check script.js && node --check input-validation.js && node --check special-input-validation.js && node --test tests/*.test.js
+      - name: Install PWA browser test dependencies
+        working-directory: pwa-tests
+        run: npm install
+      - name: Install Chromium for PWA smoke tests
+        working-directory: pwa-tests
+        run: npx playwright install --with-deps chromium
+      - name: Test PWA manifest and offline workstation
+        working-directory: pwa-tests
+        run: npm test
