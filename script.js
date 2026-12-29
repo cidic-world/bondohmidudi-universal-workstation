@@ -543,17 +543,25 @@ $("convert-btn").addEventListener("click", () => {
   fetch(`https://open.er-api.com/v6/latest/${from}`)
     .then(r => { if (!r.ok) throw new Error("Network error"); return r.json(); })
     .then(d => {
-      const rate = d.rates[to];
-      if (!rate) throw new Error("Rate unavailable");
+      if (d.result !== "success" || !d.rates) throw new Error("Exchange-rate provider did not return a successful rates response.");
+      const rate = Number(d.rates[to]);
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error("A valid exchange rate is unavailable.");
       const out = amount * rate;
-      box.textContent = `${out.toFixed(2)} ${to}`;
+      if (!Number.isFinite(out)) throw new Error("Converted amount exceeds the supported numeric range.");
+      const fetchedAt = Date.now();
+      box.textContent = `${out.toFixed(2)} ${to} · indicative rate`;
       addLogEntry(`💱 ${amount} ${from} = ${out.toFixed(2)} ${to}`);
-      localStorage.setItem("rate_" + dir, rate);
+      localStorage.setItem("rate_" + dir, JSON.stringify({ rate, fetchedAt, providerUpdated: d.time_last_update_utc || null }));
     })
     .catch(err => {
-      const cached = localStorage.getItem("rate_" + dir);
-      if (cached) box.textContent = `${(amount * parseFloat(cached)).toFixed(2)} ${to} (cached)`;
-      else box.textContent = "Failed: " + err.message;
+      const raw = localStorage.getItem("rate_" + dir);
+      let cached = null;
+      try { cached = raw ? JSON.parse(raw) : null; } catch { cached = raw ? { rate: Number(raw), fetchedAt: null } : null; }
+      const rate = Number(cached && cached.rate);
+      if (Number.isFinite(rate) && rate > 0) {
+        const age = Number.isFinite(cached.fetchedAt) ? ` · cached ${Math.max(0, Math.floor((Date.now()-cached.fetchedAt)/60000))} min ago` : " · cached, age unknown";
+        box.textContent = `${(amount * rate).toFixed(2)} ${to} (stale fallback${age})`;
+      } else box.textContent = "Live rate unavailable: " + err.message;
     });
 });
 
@@ -564,18 +572,16 @@ $("crypto-btn").addEventListener("click", () => {
   const coin = $("crypto-coin").value, vs = $("crypto-vs").value;
   const box = $("crypto-result");
   box.innerHTML = `<span class="skeleton"></span>`;
-  fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${coin}&vs_currencies=${vs}`)
-    .then(r => r.json())
+  fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(coin)}&vs_currencies=${encodeURIComponent(vs)}`)
+    .then(r => { if (!r.ok) throw new Error("Price provider returned HTTP " + r.status); return r.json(); })
     .then(d => {
-      const price = d[coin] && d[coin][vs];
-      if (!price) throw new Error("No price");
-      box.textContent = `1 ${coin.toUpperCase()} = ${price} ${vs.toUpperCase()}`;
+      const price = Number(d && d[coin] && d[coin][vs]);
+      if (!Number.isFinite(price) || price <= 0) throw new Error("A valid market price is unavailable.");
+      box.textContent = `1 ${coin.toUpperCase()} = ${price.toLocaleString()} ${vs.toUpperCase()} · indicative quote`;
       addLogEntry(`🪙 ${coin} = ${price} ${vs.toUpperCase()}`);
     })
-    .catch(() => {
-      const fallback = { bitcoin: 65000, ethereum: 3200, solana: 150, cardano: 0.45 };
-      const fiat = { usd: 1, kes: 129, eur: 0.92 };
-      box.textContent = `≈ ${(fallback[coin] * fiat[vs]).toFixed(2)} ${vs.toUpperCase()} (offline estimate)`;
+    .catch(err => {
+      box.textContent = "Live crypto price unavailable: " + err.message + ". No sample price is substituted.";
     });
 });
 
