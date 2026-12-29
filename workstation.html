@@ -790,6 +790,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 
 </style>
+<style>
+
+.workspace-calculation-recent {display:flex;flex-direction:column;gap:5px}
+.workspace-calculation-item {padding:7px 8px;border:1px solid var(--border-color);border-radius:9px;background:var(--history-bg);font-size:.66rem;line-height:1.4;overflow-wrap:anywhere;color:var(--text-main)}
+/* Shared visual rhythm for all existing calculator fields and outputs */
+.module-panel > .panel-title {padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--border-color)}
+.module-panel label {display:block;margin:7px 0 3px;font-size:.78rem;font-weight:650;color:var(--text-main)}
+.module-panel input,.module-panel select,.module-panel textarea {border-radius:11px}
+.module-panel .result-box {margin-top:11px;min-height:44px;padding:13px 14px;line-height:1.5}
+.module-panel .field-note {line-height:1.45}
+
+</style>
 </head>
 <body>
 
