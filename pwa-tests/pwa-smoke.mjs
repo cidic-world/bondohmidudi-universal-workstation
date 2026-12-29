@@ -138,6 +138,13 @@ try{
  await page.locator("#arch-c").fill("4");
  await page.locator("#arch-btn").click();
  if(!/24(?:\.0000)? m³/.test(await page.locator("#arch-result").textContent()))throw new Error("Architectural volume reference case failed.");
+
+ await page.selectOption("#arch-mode","concrete");
+ await page.locator("#arch-a").fill("1");
+ await page.locator("#arch-b").fill("");
+ await page.locator("#arch-btn").click();
+ const concreteText=await page.locator("#arch-result").textContent();
+ if(!/Cement ≈ 317 kg/.test(concreteText)||!/Sand ≈ 704 kg/.test(concreteText)||!/Aggregate ≈ 1320 kg/.test(concreteText))throw new Error("Concrete 1:2:4 dry-volume reference case failed.");
  await page.selectOption("#arch-mode","beam");
  await page.locator("#arch-a").fill("10");
  await page.locator("#arch-b").fill("4");
