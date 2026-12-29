@@ -16,11 +16,7 @@ document.querySelectorAll("select[id]").forEach(select => {
 const num = id => window.ZerashInputValidation.readNumber($(id).value);
 const integer = id => window.ZerashInputValidation.readInteger($(id).value);
 const requireValues = (values, labels) => window.ZerashInputValidation.requireFinite(values, labels);
-const round = (v, p = 6) => {
-  if (!isFinite(v)) return v;
-  const m = Math.pow(10, p);
-  return Math.round(v * m) / m;
-};
+const round = (v, p = 6) => window.ZerashMathCore.round(v, p);
 
 // ============================================================
 // TOAST NOTIFICATIONS
