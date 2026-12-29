@@ -32,6 +32,11 @@ on:
       - "tests/history-renderer.test.js"
       - "script.js"
       - "workstation.html"
+      - "service-worker.js"
+      - "manifest.webmanifest"
+      - "pwa-register.js"
+      - "pwa-tests/**"
+      - "api-platform-worker/**"
       - "tests/expression-parser.test.js"
       - ".github/workflows/expression-parser-tests.yml"
 
