@@ -7,6 +7,12 @@ const APP_SHELL = [
   "/articles.html",
   "/api-platform.html",
   "/manifest.webmanifest",
+  "/input-validation.js",
+  "/expression-parser.js",
+  "/math-core.js",
+  "/special-input-validation.js",
+  "/history-renderer.js",
+  "/script.js",
   "/assets/zerash-logo.svg",
   "/pwa-register.js"
 ];
