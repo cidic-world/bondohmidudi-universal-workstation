@@ -1,3 +1,4 @@
+// DNS validation helpers used by webhook registration and delivery.
 const privateV4=ip=>{
  const parts=ip.split(".");
  if(parts.length!==4||parts.some(x=>!/^\d+$/.test(x)||Number(x)<0||Number(x)>255))return true;
