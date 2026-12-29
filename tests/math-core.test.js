@@ -4,6 +4,14 @@ const assert = require("node:assert/strict");
 require("../math-core.js");
 const core = globalThis.ZerashMathCore;
 
+test("rounding preserves large finite values and validates precision", () => {
+  assert.equal(core.round(1.23456789), 1.234568);
+  assert.equal(core.round(1.23456789, 2), 1.23);
+  assert.equal(core.round(1e300), 1e300);
+  assert.equal(core.round(Infinity), Infinity);
+  assert.throws(() => core.round(1.2, 16), /0 to 15/);
+});
+
 test("factorials preserve valid values and reject unsupported inputs", () => {
   assert.equal(core.factorial(0), 1);
   assert.equal(core.factorial(5), 120);
