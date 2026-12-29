@@ -8,7 +8,7 @@ test("accepts public IPv4 addresses",()=>{
  for(const ip of ["1.1.1.1","8.8.8.8","93.184.216.34"])assert.equal(isPublicDnsAddress(ip),true,ip);
 });
 test("rejects private and special IPv6 addresses",()=>{
- for(const ip of ["::1","fc00::1","fd12::1","fe80::1","ff02::1","2001:db8::1","2002::1"])assert.equal(isPublicDnsAddress(ip),false,ip);
+ for(const ip of ["::1","fc00::1","fd12::1","fe80::1","ff02::1","2001:db8::1","2002::1","::ffff:10.0.0.1"])assert.equal(isPublicDnsAddress(ip),false,ip);
 });
 test("accepts global unicast IPv6 addresses",()=>{
  for(const ip of ["2606:4700:4700::1111","2001:4860:4860::8888"])assert.equal(isPublicDnsAddress(ip),true,ip);
