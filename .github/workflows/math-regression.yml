@@ -6,6 +6,8 @@ on:
       - "engineering-analysis.js"
       - "engineering-ui.js"
       - "module-explanations.js"
+      - "matrix-analysis.js"
+      - "module-explanations.js"
       - "financial-analysis.js"
       - "financial-ui.js"
       - "matrix-analysis.js"
