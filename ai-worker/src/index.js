@@ -1,3 +1,4 @@
+import { solveDeterministic } from "./calculations.mjs";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const MAX_BODY_BYTES = 5000;
 const MAX_PROMPT_CHARS = 1200;
@@ -114,12 +115,26 @@ export default {
     if (!prompt) return response({ error: "Please enter a calculation question." }, 400, origin);
     if (prompt.length > MAX_PROMPT_CHARS) return response({ error: "Question is too long. Keep it under 1,200 characters." }, 413, origin);
 
+    const deterministic = solveDeterministic(prompt);
+    if (deterministic?.type === "calculation_error") {
+      return response({ error: deterministic.error, calculationVerified: false }, 422, origin);
+    }
+    if (deterministic?.answer) {
+      return response({
+        answer: deterministic.answer,
+        modelUsed: "zerash-deterministic-engine",
+        calculationVerified: true,
+        calculationType: deterministic.type
+      }, 200, origin);
+    }
+
     const systemInstruction = [
       "You are Zerash AI Calculation Assistant inside Earl's Universal Workstation.",
       "Help with ordinary arithmetic, algebra, statistics, matrices, science, engineering, finance, dates, measurement conversions, and practical estimations.",
       "First identify the calculation type. State any assumptions and units. If essential information is missing, ask one concise clarification instead of guessing.",
       "When enough information is available, show the formula, substitute values, explain each step, and give a clearly labelled final answer with units.",
-      "Check arithmetic carefully. Distinguish estimates from exact results. Never claim to have executed code or accessed live data unless you actually did.",
+      "For numerical questions not handled by the deterministic calculation engine, show transparent working and state assumptions. Do not claim independent verification for an AI-generated calculation. If a result depends on missing data, an unstated rate, a current value, or an unclear unit, ask for clarification rather than inventing it.",
+      "Never claim to have executed code or accessed live data unless you actually did.",
       "For high-stakes medical, legal, or financial decisions, provide general educational calculations only and recommend independent verification.",
       "Keep responses clear, concise, and suitable for a general audience."
     ].join(" ");
