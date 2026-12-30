@@ -1,4 +1,4 @@
-const NUMBER = String.raw`(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?`;
+const NUMBER = String.raw`(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
 
 function formatNumber(value) {
   if (!Number.isFinite(value)) throw new Error("The result is outside the supported numeric range.");
@@ -11,7 +11,7 @@ function tokenize(expression) {
   const tokens = [];
   let i = 0;
   while (i < expression.length) {
-    if (/\\s/.test(expression[i])) { i++; continue; }
+    if (/\s/.test(expression[i])) { i++; continue; }
     const rest = expression.slice(i);
     const number = rest.match(new RegExp("^" + NUMBER, "i"));
     if (number) {
@@ -21,7 +21,7 @@ function tokenize(expression) {
       i += number[0].length;
       continue;
     }
-    const constant = rest.match(/^(pi|π|e)\\b?/i);
+    const constant = rest.match(/^(pi|π|e)/i);
     if (constant) {
       tokens.push({ type: "number", value: /^e$/i.test(constant[0]) ? Math.E : Math.PI });
       i += constant[0].length;
@@ -160,8 +160,8 @@ export function solveDeterministic(prompt) {
     };
   }
 
-  const expression = q.replace(/^(?:(?:please\\s+)?(?:calculate|compute|evaluate|what\\s+is)\\s+)/i, "").replace(/\\bplus\\b/gi, "+").replace(/\\bminus\\b/gi, "-").replace(/\\b(times|multiplied\\s+by)\\b/gi, "*").replace(/\\b(divided\\s+by)\\b/gi, "/").replace(/\\b(of)\\b/gi, "*").trim();
-  if (expression.length <= 160 && /^[0-9.epiπ+*/^()%\\s-]+$/i.test(expression)) {
+  const expression = q.replace(/^(?:(?:please\s+)?(?:calculate|compute|evaluate|what\s+is)\s+)/i, "").replace(/\bplus\b/gi, "+").replace(/\bminus\b/gi, "-").replace(/\b(times|multiplied\s+by)\b/gi, "*").replace(/\b(divided\s+by)\b/gi, "/").replace(/\b(of)\b/gi, "*").trim();
+  if (expression.length <= 160 && /^[0-9.epiπ+*/^()%\s-]+$/i.test(expression)) {
     try {
       const result = evaluateExpression(expression);
       return { type: "arithmetic", answer: `Result: ${formatNumber(result)}\\nExpression: ${expression}\\nThe expression was evaluated using standard operator precedence and parentheses.` };
