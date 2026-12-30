@@ -144,7 +144,7 @@ function unitConversion(prompt) {
 }
 
 function parseLinearSide(source) {
-  const input = source.replace(/\\s+/g, "");
+  const input = source.replace(/\s+/g, "");
   if (!input) return null;
   let coefficient = 0, constant = 0, index = 0;
   while (index < input.length) {
@@ -158,15 +158,15 @@ function parseLinearSide(source) {
     const term = input.slice(start, index);
     if (!term) return null;
     if (/^x$/i.test(term)) coefficient += sign;
-    else if (/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)x$/i.test(term)) coefficient += sign * Number(term.slice(0, -1));
-    else if (/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/i.test(term)) constant += sign * Number(term);
+    else if (/^(?:\d+(?:\.\d*)?|\.\d+)x$/i.test(term)) coefficient += sign * Number(term.slice(0, -1));
+    else if (/^(?:\d+(?:\.\d*)?|\.\d+)$/i.test(term)) constant += sign * Number(term);
     else return null;
   }
   return Number.isFinite(coefficient) && Number.isFinite(constant) ? { coefficient, constant } : null;
 }
 
 function solveLinearEquation(prompt) {
-  const equation = prompt.replace(/^(?:please\\s+)?solve(?:\\s+for\\s+x)?\\s*[:,-]?\\s*/i, "");
+  const equation = prompt.replace(/^(?:please\s+)?solve(?:\s+for\s+x)?\s*[:,-]?\s*/i, "");
   const parts = equation.split("=");
   if (parts.length !== 2 || !/x/i.test(equation)) return null;
   const left = parseLinearSide(parts[0]);
@@ -186,7 +186,7 @@ function solveLinearEquation(prompt) {
   if (!Number.isFinite(value)) return { type: "calculation_error", error: "The solution is outside the supported numeric range." };
   return {
     type: "linear_equation",
-    answer: `Solution: x = ${formatNumber(value)}\\nCollect variable terms: ${formatNumber(coefficient)}x = ${formatNumber(constant)}.\\nDivide both sides by ${formatNumber(coefficient)}.`
+    answer: `Solution: x = ${formatNumber(value)}\nCollect variable terms: ${formatNumber(coefficient)}x = ${formatNumber(constant)}.\nDivide both sides by ${formatNumber(coefficient)}.`
   };
 }
 
