@@ -60,4 +60,5 @@ document.querySelectorAll('[data-article]').forEach(btn=>btn.addEventListener('c
 document.getElementById('back').addEventListener('click',()=>{reader.classList.remove('active');grid.style.display='grid';document.querySelector('.toolbar').style.display='flex';filterArticles();window.scrollTo({top:document.querySelector('.toolbar').offsetTop-20,behavior:'smooth'})});
 document.getElementById('year').textContent=new Date().getFullYear();
 </script>
+<script defer src="/analytics-consent.js"></script>
 </body></html>
