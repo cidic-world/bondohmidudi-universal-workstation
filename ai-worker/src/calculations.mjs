@@ -143,9 +143,58 @@ function unitConversion(prompt) {
   return null;
 }
 
+function parseLinearSide(source) {
+  const input = source.replace(/\\s+/g, "");
+  if (!input) return null;
+  let coefficient = 0, constant = 0, index = 0;
+  while (index < input.length) {
+    let sign = 1;
+    if (input[index] === "+" || input[index] === "-") {
+      sign = input[index] === "-" ? -1 : 1;
+      index++;
+    } else if (index > 0) return null;
+    const start = index;
+    while (index < input.length && input[index] !== "+" && input[index] !== "-") index++;
+    const term = input.slice(start, index);
+    if (!term) return null;
+    if (/^x$/i.test(term)) coefficient += sign;
+    else if (/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)x$/i.test(term)) coefficient += sign * Number(term.slice(0, -1));
+    else if (/^(?:\\d+(?:\\.\\d*)?|\\.\\d+)$/i.test(term)) constant += sign * Number(term);
+    else return null;
+  }
+  return Number.isFinite(coefficient) && Number.isFinite(constant) ? { coefficient, constant } : null;
+}
+
+function solveLinearEquation(prompt) {
+  const equation = prompt.replace(/^(?:please\\s+)?solve(?:\\s+for\\s+x)?\\s*[:,-]?\\s*/i, "");
+  const parts = equation.split("=");
+  if (parts.length !== 2 || !/x/i.test(equation)) return null;
+  const left = parseLinearSide(parts[0]);
+  const right = parseLinearSide(parts[1]);
+  if (!left || !right) return null;
+  const coefficient = left.coefficient - right.coefficient;
+  const constant = right.constant - left.constant;
+  if (coefficient === 0) {
+    return {
+      type: "linear_equation",
+      answer: constant === 0
+        ? "Every real value of x satisfies this equation (infinitely many solutions)."
+        : "This equation has no solution because the variable terms cancel but the constants do not."
+    };
+  }
+  const value = constant / coefficient;
+  if (!Number.isFinite(value)) return { type: "calculation_error", error: "The solution is outside the supported numeric range." };
+  return {
+    type: "linear_equation",
+    answer: `Solution: x = ${formatNumber(value)}\\nCollect variable terms: ${formatNumber(coefficient)}x = ${formatNumber(constant)}.\\nDivide both sides by ${formatNumber(coefficient)}.`
+  };
+}
+
 export function solveDeterministic(prompt) {
   if (typeof prompt !== "string" || !prompt.trim()) return null;
   const q = prompt.trim().replace(/,/g, "").replace(/[?.!]+$/, "");
+  const equation = solveLinearEquation(q);
+  if (equation) return equation;
   const converted = unitConversion(q);
   if (converted) return converted;
 
