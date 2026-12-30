@@ -124,7 +124,9 @@ export default {
       item && ["user","assistant"].includes(item.role) && typeof item.content === "string" && item.content.trim()
     ).map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content.trim().slice(0, 1200) }] })) : [];
 
-    const workstation = solveWorkstation(prompt);
+    let workstation;
+    try { workstation = solveWorkstation(prompt); }
+    catch (error) { return response({ error: error.message || "The requested calculation has invalid inputs.", calculationVerified: false }, 422, origin); }
     if (workstation?.answer) {
       return response({
         answer: workstation.answer,
@@ -148,7 +150,7 @@ export default {
       }, 200, origin);
     }
 
-    const needsCurrentSources = /\\b(current|currently|today|tonight|latest|recent|right now|this week|this month|news|price|exchange rate|weather|population|president|prime minister|law|regulation|version|release|2026|2027)\\b/i.test(prompt);
+    const needsCurrentSources = /\b(current|currently|today|tonight|latest|recent|right now|this week|this month|news|price|exchange rate|weather|population|president|prime minister|law|regulation|version|release|2026|2027)\b/i.test(prompt);
     const searchEnabled = env.ENABLE_GOOGLE_SEARCH === "true";
     if (needsCurrentSources && !searchEnabled) {
       return response({ error: "This question needs current sources. Live web grounding is not enabled on the AI Worker yet, so I cannot verify a current answer. Please enable Google Search grounding in the Worker configuration first." }, 503, origin);
