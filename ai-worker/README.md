@@ -23,14 +23,14 @@ The provider key is read only from the Worker secret `GEMINI_API_KEY`. The Worke
 
 ## Workstation engine integration
 
-The AI Worker routes supported, explicitly structured prompts through adapters kept in parity with the browser calculation engines:
+The AI Worker imports and calls the exact shared workstation engine files used by the browser. The AI integration parser maps natural-language requests with explicit values into those existing functions; it does not maintain a second copy of the formulas:
 
 - `ZerashMathCore.statistics`
 - `ZerashMatrixAnalysis.det2`, `det3`, and `multiply2`
 - `ZerashFinancialAnalysis`: compound interest, loan payment, amortization, inflation adjustment, ROI, CAGR, break-even and illustrative two-band tax
 - `ZerashEngineeringAnalysis`: Ohm's law, electrical power, three-phase power, voltage divider, battery life, LED resistor, RC time constant, roof pitch, right-triangle, rectangular volume, trapezoid, circle segment, Heron triangle area, rebar estimate and simple beam moment
 
-The adapters are server-side parity implementations, not a remote invocation of the browser's JavaScript globals. Their outputs are labelled with the corresponding workstation engine and checked against independent reference tests. Unsupported wording is left to the language model and is not labelled as a verified calculation.
+The Worker imports `math-core.js`, `matrix-analysis.js`, `financial-analysis.js`, and `engineering-analysis.js` as shared modules and calls their actual exported global engine objects. The output is labelled with the exact engine method used. Independent reference tests protect the numerical results. Unsupported wording is left to the language model and is not labelled as a verified calculation.
 
 Examples of supported explicit prompts:
 
