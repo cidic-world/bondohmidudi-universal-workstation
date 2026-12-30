@@ -1,4 +1,4 @@
-const CACHE_NAME = "zerash-shell-v3";
+const CACHE_NAME = "zerash-shell-v4";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -24,7 +24,8 @@ const APP_SHELL = [
   "/history-renderer.js",
   "/script.js",
   "/assets/zerash-logo.svg",
-  "/pwa-register.js"
+  "/pwa-register.js",
+  "/analytics-consent.js"
 ];
 
 self.addEventListener("install", event => {
