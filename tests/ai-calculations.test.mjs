@@ -39,3 +39,15 @@ test("unsupported questions are left for the language model", () => {
   assert.equal(solveDeterministic("Explain compound interest in simple terms"), null);
   assert.equal(solveDeterministic("What is the current exchange rate from USD to KES?"), null);
 });
+
+test("linear equations are solved with exact coefficient balancing", () => {
+  assert.match(solveDeterministic("Solve 3x + 7 = 28").answer, /x = 7/);
+  assert.match(solveDeterministic("2x + 3 = 5x - 6").answer, /x = 3/);
+  assert.match(solveDeterministic("-x + 4 = 1").answer, /x = 3/);
+});
+
+test("linear equation edge cases distinguish no and infinitely many solutions", () => {
+  assert.match(solveDeterministic("Solve x + 1 = x + 2").answer, /no solution/i);
+  assert.match(solveDeterministic("Solve x + 1 = x + 1").answer, /infinitely many/i);
+  assert.equal(solveDeterministic("Solve x^2 = 9"), null);
+});
