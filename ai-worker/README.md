@@ -10,7 +10,7 @@ Secure server-side AI proxy for Earl's Universal Workstation.
    `npx wrangler secret put GEMINI_API_KEY`
 4. Deploy:
    `npx wrangler deploy`
-5. In Cloudflare Workers & Pages → zerash-calculator-ai → Settings → Variables, set `ALLOWED_ORIGINS` to the exact origin of the live calculator, e.g. `https://your-site.example` (no trailing slash). For local testing, add `http://localhost:5500` and/or `http://127.0.0.1:5500`, comma-separated.
+5. In Cloudflare Workers & Pages → zerash-calculator-ai → Settings → Variables, set `ALLOWED_ORIGINS` to the exact origins of the live calculator, comma-separated with no trailing slashes. The production domain is `https://zerashcalculator.store`; retain `https://cidic-world.github.io` only if that hosted origin is still used. For local testing, add `http://localhost:5500` and/or `http://127.0.0.1:5500` temporarily.
 6. Copy the Worker URL and set it as `window.ZERASH_AI_ENDPOINT` in the calculator's `ai-assistant.js` file, followed by a site redeploy.
 
 ## Endpoints
