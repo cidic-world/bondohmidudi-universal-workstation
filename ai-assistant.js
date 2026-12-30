@@ -43,8 +43,8 @@
       const answer = typeof data.answer === "string" ? data.answer : "";
       if (!answer) throw new Error("The AI service returned an empty answer.");
       const trustNote = data.calculationVerified === true
-        ? "\\n\\nCalculated by Zerash's deterministic calculation engine."
-        : "\\n\\nAI-generated response. Numerical results in this response have not been independently verified.";
+        ? "\n\nCalculated by Zerash's deterministic calculation engine."
+        : "\n\nAI-generated response. Numerical results in this response have not been independently verified.";
       reply(answer + trustNote, "assistant");
       saveHistory(q, answer);
       status.textContent = data.calculationVerified === true ? "CALCULATION VERIFIED" : "AI CONNECTED";
