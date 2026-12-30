@@ -27,7 +27,7 @@ try{
  const response=await page.goto(base+"/workstation.html",{waitUntil:"domcontentloaded"});
  if(!response?.ok())throw new Error("Workstation did not load over HTTP.");
  const workerSource=await (await fetch(base+"/service-worker.js")).text();
- if(!workerSource.includes("zerash-shell-v2"))throw new Error("Expected current offline cache version was not found.");
+ if(!workerSource.includes("zerash-shell-v3"))throw new Error("Expected current offline cache version was not found.");
  const manifest=await page.evaluate(async()=>{
   const link=document.querySelector('link[rel="manifest"]');
   if(!link)throw new Error("Manifest link is missing.");
@@ -189,7 +189,7 @@ try{
  if(!await page.locator("#panel-basic").count())throw new Error("Basic calculator panel is missing offline.");
  // Confirm the app shell includes every same-origin script referenced by the workstation.
  const localScripts=await page.locator("script[src]").evaluateAll(nodes=>nodes.map(node=>new URL(node.src,location.href)).filter(url=>url.origin===location.origin).map(url=>url.pathname));
- const cachedScripts=await page.evaluate(async()=>{const cache=await caches.open("zerash-shell-v2");return (await cache.keys()).map(request=>new URL(request.url).pathname);});
+ const cachedScripts=await page.evaluate(async()=>{const cache=await caches.open("zerash-shell-v3");return (await cache.keys()).map(request=>new URL(request.url).pathname);});
  const uncachedScripts=localScripts.filter(path=>!cachedScripts.includes(path));
  if(uncachedScripts.length)throw new Error("Local workstation scripts are missing from the offline app shell: "+uncachedScripts.join(", "));
  // Exercise core modules while the browser is offline, not just the static HTML shell.
