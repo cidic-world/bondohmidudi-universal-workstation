@@ -18,7 +18,7 @@ test("arithmetic respects parentheses, precedence and powers", () => {
 test("division by zero and malformed expressions are rejected", () => {
   assert.equal(solveDeterministic("calculate 10 / 0").type, "calculation_error");
   assert.equal(solveDeterministic("calculate 2 +").type, "calculation_error");
-  assert.equal(solveDeterministic("calculate 2 + alert(1)").type, undefined);
+  assert.equal(solveDeterministic("calculate 2 + alert(1)"), null);
 });
 
 test("common length, mass, volume and time conversions use standard factors", () => {
