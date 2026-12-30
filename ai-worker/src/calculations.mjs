@@ -145,7 +145,7 @@ function unitConversion(prompt) {
 
 export function solveDeterministic(prompt) {
   if (typeof prompt !== "string" || !prompt.trim()) return null;
-  const q = prompt.trim().replace(/,/g, "");
+  const q = prompt.trim().replace(/,/g, "").replace(/[?.!]+$/, "");
   const converted = unitConversion(q);
   if (converted) return converted;
 
