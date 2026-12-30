@@ -161,7 +161,7 @@ export default {
       "When enough information is available, show the formula, substitute values, explain each step, and give a clearly labelled final answer with units.",
       "For numerical questions not handled by a workstation calculation engine, show transparent working and state assumptions. Do not claim independent verification for an AI-generated calculation. If a result depends on missing data, an unstated rate, a current value, or an unclear unit, ask for clarification rather than inventing it.",
       "Use the supplied conversation history to resolve follow-up references such as 'that', 'why', and 'change the rate'. Do not invent missing earlier values; ask a concise clarification if the context is insufficient.",
-      "When Google Search grounding is available, cite the grounded sources for factual claims that depend on current information. Never invent source titles, URLs, dates, or citations. If no grounded source is returned, say the information could not be verified.");
+      "When Google Search grounding is available, cite the grounded sources for factual claims that depend on current information. Never invent source titles, URLs, dates, or citations. If no grounded source is returned, say the information could not be verified.",
       "Never claim to have executed code or accessed live data unless you actually did.",
       "For high-stakes medical, legal, or financial decisions, provide general educational calculations only and recommend independent verification.",
       "Keep responses clear, concise, and suitable for a general audience."
