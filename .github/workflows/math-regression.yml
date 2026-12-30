@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - "ai-assistant.js"
-      - "ai-assistant.js"
       - "ai-worker/src/index.js"
       - "ai-worker/src/workstation-engines.mjs"
       - "tests/ai-workstation-engines.test.mjs"
@@ -43,6 +42,7 @@ on:
       - "security/**"
       - "hardening/**"
     paths:
+      - "tests/ai-worker.test.mjs"
       - "ai-assistant.js"
       - "ai-worker/src/workstation-engines.mjs"
       - "tests/ai-workstation-engines.test.mjs"
