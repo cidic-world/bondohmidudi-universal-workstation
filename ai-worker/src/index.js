@@ -1,4 +1,5 @@
 import { solveDeterministic } from "./calculations.mjs";
+import { solveWorkstation } from "./workstation-engines.mjs";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const MAX_BODY_BYTES = 5000;
 const MAX_PROMPT_CHARS = 1200;
@@ -23,7 +24,7 @@ function isTemporaryFailure(status) {
   return status === 408 || status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 }
 
-async function requestGemini(model, prompt, systemInstruction, apiKey) {
+async function requestGemini(model, contents, systemInstruction, apiKey, useSearch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort("Gemini request timed out"), 25000);
   try {
@@ -37,7 +38,8 @@ async function requestGemini(model, prompt, systemInstruction, apiKey) {
         },
         body: JSON.stringify({
           system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          contents,
+          ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: { maxOutputTokens: 1200 }
         }),
         signal: controller.signal
@@ -54,8 +56,8 @@ async function requestGemini(model, prompt, systemInstruction, apiKey) {
       };
     }
 
-    const answer = (data.candidates || [])
-      .flatMap(candidate => candidate.content?.parts || [])
+    const candidate = (data.candidates || [])[0];
+    const answer = (candidate?.content?.parts || [])
       .map(part => part.text || "")
       .join("\n")
       .trim();
@@ -63,7 +65,10 @@ async function requestGemini(model, prompt, systemInstruction, apiKey) {
     if (!answer) {
       return { ok: false, status: 502, providerStatus: "empty_response", message: "Gemini returned no text" };
     }
-    return { ok: true, answer };
+    const grounding = candidate?.groundingMetadata || {};
+    const sources = (grounding.groundingChunks || []).map(chunk => chunk.web).filter(web => web?.uri && web?.title).slice(0, 8).map(web => ({ title: String(web.title).slice(0, 200), url: web.uri }));
+    const queries = (grounding.webSearchQueries || []).filter(x => typeof x === "string").slice(0, 5);
+    return { ok: true, answer, sources, queries, grounded: sources.length > 0 };
   } catch (error) {
     const timedOut = error?.name === "AbortError" || String(error?.message || "").toLowerCase().includes("timed out");
     return {
@@ -115,6 +120,21 @@ export default {
     if (!prompt) return response({ error: "Please enter a calculation question." }, 400, origin);
     if (prompt.length > MAX_PROMPT_CHARS) return response({ error: "Question is too long. Keep it under 1,200 characters." }, 413, origin);
 
+    const history = Array.isArray(body.history) ? body.history.slice(-8).filter(item =>
+      item && ["user","assistant"].includes(item.role) && typeof item.content === "string" && item.content.trim()
+    ).map(item => ({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content.trim().slice(0, 1200) }] })) : [];
+
+    const workstation = solveWorkstation(prompt);
+    if (workstation?.answer) {
+      return response({
+        answer: workstation.answer,
+        modelUsed: "zerash-workstation-engine-adapter",
+        calculationVerified: true,
+        calculationType: workstation.type,
+        engine: workstation.engine
+      }, 200, origin);
+    }
+
     const deterministic = solveDeterministic(prompt);
     if (deterministic?.type === "calculation_error") {
       return response({ error: deterministic.error, calculationVerified: false }, 422, origin);
@@ -128,12 +148,20 @@ export default {
       }, 200, origin);
     }
 
+    const needsCurrentSources = /\\b(current|currently|today|tonight|latest|recent|right now|this week|this month|news|price|exchange rate|weather|population|president|prime minister|law|regulation|version|release|2026|2027)\\b/i.test(prompt);
+    const searchEnabled = env.ENABLE_GOOGLE_SEARCH === "true";
+    if (needsCurrentSources && !searchEnabled) {
+      return response({ error: "This question needs current sources. Live web grounding is not enabled on the AI Worker yet, so I cannot verify a current answer. Please enable Google Search grounding in the Worker configuration first." }, 503, origin);
+    }
+
     const systemInstruction = [
       "You are Zerash AI Calculation Assistant inside Earl's Universal Workstation.",
       "Help with ordinary arithmetic, algebra, statistics, matrices, science, engineering, finance, dates, measurement conversions, and practical estimations.",
       "First identify the calculation type. State any assumptions and units. If essential information is missing, ask one concise clarification instead of guessing.",
       "When enough information is available, show the formula, substitute values, explain each step, and give a clearly labelled final answer with units.",
-      "For numerical questions not handled by the deterministic calculation engine, show transparent working and state assumptions. Do not claim independent verification for an AI-generated calculation. If a result depends on missing data, an unstated rate, a current value, or an unclear unit, ask for clarification rather than inventing it.",
+      "For numerical questions not handled by a workstation calculation engine, show transparent working and state assumptions. Do not claim independent verification for an AI-generated calculation. If a result depends on missing data, an unstated rate, a current value, or an unclear unit, ask for clarification rather than inventing it.",
+      "Use the supplied conversation history to resolve follow-up references such as 'that', 'why', and 'change the rate'. Do not invent missing earlier values; ask a concise clarification if the context is insufficient.",
+      "When Google Search grounding is available, cite the grounded sources for factual claims that depend on current information. Never invent source titles, URLs, dates, or citations. If no grounded source is returned, say the information could not be verified.");
       "Never claim to have executed code or accessed live data unless you actually did.",
       "For high-stakes medical, legal, or financial decisions, provide general educational calculations only and recommend independent verification.",
       "Keep responses clear, concise, and suitable for a general audience."
@@ -142,11 +170,15 @@ export default {
     let lastFailure = null;
     for (let index = 0; index < MODEL_CHAIN.length; index++) {
       const model = MODEL_CHAIN[index];
-      const result = await requestGemini(model, prompt, systemInstruction, env.GEMINI_API_KEY);
+      const contents = [...history, { role: "user", parts: [{ text: prompt }] }];
+      const result = await requestGemini(model, contents, systemInstruction, env.GEMINI_API_KEY, needsCurrentSources && searchEnabled);
 
       if (result.ok) {
         if (index > 0) console.log("Gemini fallback succeeded", model);
-        return response({ answer: result.answer, modelUsed: model }, 200, origin);
+        if (needsCurrentSources && !result.grounded) {
+          return response({ error: "The search service did not return verifiable source references. I cannot provide an unsourced current answer." }, 502, origin);
+        }
+        return response({ answer: result.answer, modelUsed: model, sources: result.sources, searchQueries: result.queries, grounded: result.grounded }, 200, origin);
       }
 
       lastFailure = result;
