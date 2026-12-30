@@ -84,7 +84,7 @@ export function solveWorkstation(prompt){
   ["cagr",/^CAGR\s+initial\s*=\s*([\d.]+)\s*,?\s*final\s*=\s*([\d.]+)\s*,?\s*years\s*=\s*([\d.]+)$/i],
   ["breakEven",/^break[- ]even\s+fixed\s*=\s*([\d.]+)\s*,?\s*price\s*=\s*([\d.]+)\s*,?\s*variable\s*=\s*([\d.]+)$/i]
  ];
- for(const [kind,re] of financePatterns){m=q.match(re);if(m){const v=m.slice(1).map(Number);const x=financial(kind,v);return result("finance",Object.entries(x).map(([k,val])=>k+": "+(typeof val==="number"?fmt(val):val)).join("\n"),"ZerashFinancialAnalysis."+({compound:"compound",loan:"loan",roi:"roi",cagr:"cagr",breakEven:"breakEven"}[kind]));}}
+ for(const [kind,re] of financePatterns){m=q.match(re);if(m){const v=m.slice(1).map(Number);const x=financial(kind,v);return result("finance",Object.entries(x).map(([k,val])=>k+": "+(typeof val==="number"?fmt(val):val)).join("\n"),"ZerashFinancialAnalysis."+kind);}}
  const engPatterns=[
   ["ohm-voltage",/^ohm\s+voltage\s+current\s*=\s*([\d.-]+)\s*,?\s*resistance\s*=\s*([\d.-]+)$/i],
   ["ohm-current",/^ohm\s+current\s+voltage\s*=\s*([\d.-]+)\s*,?\s*resistance\s*=\s*([\d.-]+)$/i],
