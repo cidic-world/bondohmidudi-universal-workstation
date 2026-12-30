@@ -156,7 +156,7 @@ export function solveDeterministic(prompt) {
     if (!Number.isFinite(result)) return null;
     return {
       type: "percentage",
-      answer: `${formatNumber(rate)}% of ${formatNumber(base)} = ${formatNumber(result)}.\\nFormula: (percentage ÷ 100) × amount.\\nSubstitution: (${formatNumber(rate)} ÷ 100) × ${formatNumber(base)} = ${formatNumber(result)}.`
+      answer: `${formatNumber(rate)}% of ${formatNumber(base)} = ${formatNumber(result)}.\nFormula: (percentage ÷ 100) × amount.\nSubstitution: (${formatNumber(rate)} ÷ 100) × ${formatNumber(base)} = ${formatNumber(result)}.`
     };
   }
 
@@ -164,11 +164,9 @@ export function solveDeterministic(prompt) {
   if (expression.length <= 160 && /^[0-9.epiπ+*/^()%\s-]+$/i.test(expression)) {
     try {
       const result = evaluateExpression(expression);
-      return { type: "arithmetic", answer: `Result: ${formatNumber(result)}\\nExpression: ${expression}\\nThe expression was evaluated using standard operator precedence and parentheses.` };
+      return { type: "arithmetic", answer: `Result: ${formatNumber(result)}\nExpression: ${expression}\nThe expression was evaluated using standard operator precedence and parentheses.` };
     } catch (error) {
-      if (/zero|finite numeric range/.test(error.message)) {
-        return { type: "calculation_error", error: error.message };
-      }
+      return { type: "calculation_error", error: error.message || "The expression could not be evaluated." };
     }
   }
   return null;
