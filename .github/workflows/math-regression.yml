@@ -3,6 +3,7 @@ name: Mathematical module regression tests
 on:
   pull_request:
     paths:
+      - "ai-assistant.js"
       - "ai-worker/src/index.js"
       - "ai-worker/src/calculations.mjs"
       - "tests/ai-calculations.test.mjs"
@@ -77,6 +78,7 @@ jobs:
           node-version: 22
       - name: Check mathematical module syntax
         run: >-
+          node --check ai-assistant.js &&
           node --input-type=module --check < ai-worker/src/index.js &&
           node --check ai-worker/src/calculations.mjs &&
           node --check script.js &&
