@@ -42,9 +42,12 @@
       if (!response.ok) throw new Error(data.error || "AI request failed (" + response.status + ").");
       const answer = typeof data.answer === "string" ? data.answer : "";
       if (!answer) throw new Error("The AI service returned an empty answer.");
-      reply(answer, "assistant");
+      const trustNote = data.calculationVerified === true
+        ? "\\n\\nCalculated by Zerash's deterministic calculation engine."
+        : "\\n\\nAI-generated response. Numerical results in this response have not been independently verified.";
+      reply(answer + trustNote, "assistant");
       saveHistory(q, answer);
-      status.textContent = "CONNECTED";
+      status.textContent = data.calculationVerified === true ? "CALCULATION VERIFIED" : "AI CONNECTED";
     } catch (error) {
       pending.remove();
       reply(error.message || "Could not connect to the AI service. Please try again.", "assistant");
