@@ -28,6 +28,10 @@ try{
  if(!response?.ok())throw new Error("Workstation did not load over HTTP.");
  const workerSource=await (await fetch(base+"/service-worker.js")).text();
  if(!workerSource.includes("zerash-shell-v3"))throw new Error("Expected current offline cache version was not found.");
+ const appShellMatch=workerSource.match(/const APP_SHELL = \[([\\s\\S]*?)\];/);
+ if(!appShellMatch)throw new Error("PWA app shell list is missing.");
+ const shellPaths=[...appShellMatch[1].matchAll(/"([^"]+)"/g)].map(match=>match[1]);
+ if(new Set(shellPaths).size!==shellPaths.length)throw new Error("PWA app shell contains duplicate cache URLs.");
  const manifest=await page.evaluate(async()=>{
   const link=document.querySelector('link[rel="manifest"]');
   if(!link)throw new Error("Manifest link is missing.");
