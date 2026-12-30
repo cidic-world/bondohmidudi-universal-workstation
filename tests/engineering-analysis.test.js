@@ -54,3 +54,17 @@ test("architecture rejects invalid dimensions and unsupported modes",()=>{
  assert.throws(()=>e.architecture("beam",5,0,1));
  assert.throws(()=>e.architecture("missing",1,2,3));
 });
+
+test("voltage divider remains stable when resistance sum would overflow",()=>{
+ const x=e.electrical("divider",Number.MAX_VALUE,Number.MAX_VALUE,Number.MAX_VALUE);
+ assert.equal(x.value,Number.MAX_VALUE/2);
+});
+test("Heron area remains accurate for large finite, well-scaled sides",()=>{
+ const x=e.architecture("heron",1e100,1e100,1e100);
+ assert.ok(Number.isFinite(x.value));
+ assert.ok(Math.abs(x.value/(Math.sqrt(3)*2.5e199)-1)<1e-12);
+});
+test("signed Ohm-law inputs remain supported by the declared convention",()=>{
+ assert.equal(e.electrical("voltage",-2,5).value,-10);
+ assert.equal(e.electrical("power",-12,2).value,-24);
+});
