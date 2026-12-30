@@ -19,3 +19,40 @@ Secure server-side AI proxy for Earl's Universal Workstation.
 - `POST /api/ask` — JSON body: `{"prompt":"..." }`
 
 The provider key is read only from the Worker secret `GEMINI_API_KEY`. The Worker restricts browser origins, request size, prompt length, methods, and response caching. CORS is not an authentication mechanism; enable Cloudflare rate limiting before making the endpoint widely public.
+
+
+## Workstation engine integration
+
+The AI Worker routes supported, explicitly structured prompts through adapters kept in parity with the browser calculation engines:
+
+- `ZerashMathCore.statistics`
+- `ZerashMatrixAnalysis.det2`, `det3`, and `multiply2`
+- `ZerashFinancialAnalysis`: compound interest, loan payment, amortization, inflation adjustment, ROI, CAGR, break-even and illustrative two-band tax
+- `ZerashEngineeringAnalysis`: Ohm's law, electrical power, three-phase power, voltage divider, battery life, LED resistor, RC time constant, roof pitch, right-triangle, rectangular volume, trapezoid, circle segment, Heron triangle area, rebar estimate and simple beam moment
+
+The adapters are server-side parity implementations, not a remote invocation of the browser's JavaScript globals. Their outputs are labelled with the corresponding workstation engine and checked against independent reference tests. Unsupported wording is left to the language model and is not labelled as a verified calculation.
+
+Examples of supported explicit prompts:
+
+- `statistics 1,2,2,3`
+- `determinant 3x3 [1,2,3,0,1,4,5,6,0]`
+- `multiply [1,2,3,4] by [5,6,7,8]`
+- `compound interest P=1000, rate=0.1, n=1, years=1`
+- `roof rise=3, run=4`
+- `three phase power voltage=400, current=10, pf=0.8`
+
+## Conversation context and current sources
+
+The browser sends up to four previous question/answer pairs to support follow-up questions. The Worker limits and sanitizes this history before sending it to Gemini.
+
+Current-information requests require actual Google Search grounding metadata and at least one source URL. The Worker will refuse an unsourced current answer. Grounding is opt-in and disabled by default with `ENABLE_GOOGLE_SEARCH=false`. Enabling Gemini Google Search grounding through the API may require a billed Gemini project and can incur search-grounding charges. An appropriately authorised adult account holder must review provider billing, terms and account settings before enabling it. Never place API keys in the repository or browser code.
+
+## Regression tests
+
+Run locally from the repository root:
+
+```sh
+node --test tests/ai-calculations.test.mjs tests/ai-workstation-engines.test.mjs tests/ai-worker.test.mjs
+```
+
+The tests cover independent reference values, invalid inputs, conversation history forwarding, and acceptance/rejection of grounded current answers.
