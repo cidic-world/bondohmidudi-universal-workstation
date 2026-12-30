@@ -1,4 +1,4 @@
-const CACHE_NAME = "zerash-shell-v2";
+const CACHE_NAME = "zerash-shell-v3";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -20,7 +20,6 @@ const APP_SHELL = [
   "/engineering-analysis.js",
   "/engineering-ui.js",
   "/module-explanations.js",
-  "/financial-ui.js",
   "/special-input-validation.js",
   "/history-renderer.js",
   "/script.js",
