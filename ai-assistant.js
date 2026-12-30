@@ -13,6 +13,43 @@
       localStorage.setItem(historyKey, JSON.stringify(entries.slice(0, 25)));
     } catch (e) { /* storage may be unavailable */ }
   }
+  function recentContext() {
+    try {
+      const entries = JSON.parse(localStorage.getItem(historyKey) || "[]");
+      return entries.slice(0, 4).reverse().flatMap(item => [
+        { role: "user", content: String(item.question || "").slice(0, 1200) },
+        { role: "assistant", content: String(item.answer || "").slice(0, 1200) }
+      ]);
+    } catch (e) { return []; }
+  }
+  function appendSources(sources) {
+    if (!Array.isArray(sources) || !sources.length) return;
+    const block = document.createElement("div");
+    block.className = "ai-message assistant ai-sources";
+    const heading = document.createElement("strong");
+    heading.textContent = "Sources";
+    block.appendChild(heading);
+    const list = document.createElement("ul");
+    for (const source of sources.slice(0, 8)) {
+      try {
+        const url = new URL(source.url);
+        if (url.protocol !== "https:") continue;
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = String(source.title || url.hostname).slice(0, 200);
+        item.appendChild(link);
+        list.appendChild(item);
+      } catch (e) { /* Ignore malformed source URLs. */ }
+    }
+    if (list.childElementCount) {
+      block.appendChild(list);
+      chat.appendChild(block);
+      chat.scrollTop = chat.scrollHeight;
+    }
+  }
   async function submit(text) {
     const q = text.trim();
     if (!q || send.disabled) return;
@@ -35,7 +72,7 @@
       const response = await fetch(AI_ENDPOINT.replace(/\/$/, "") + "/api/ask", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ prompt: q })
+        body: JSON.stringify({ prompt: q, history: recentContext() })
       });
       const data = await response.json().catch(() => ({}));
       pending.remove();
@@ -46,6 +83,7 @@
         ? "\n\nCalculated by Zerash's deterministic calculation engine."
         : "\n\nAI-generated response. Numerical results in this response have not been independently verified.";
       reply(answer + trustNote, "assistant");
+      appendSources(data.sources);
       saveHistory(q, answer);
       status.textContent = data.calculationVerified === true ? "CALCULATION VERIFIED" : "AI CONNECTED";
     } catch (error) {
