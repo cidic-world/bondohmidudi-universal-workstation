@@ -58,11 +58,11 @@ test("current-information requests require actual grounded source references", a
     }]}),{status:200,headers:{"content-type":"application/json"}});
   };
   t.after(()=>{globalThis.fetch=original;});
-  const req=new Request("https://worker.example/api/ask",{method:"POST",headers:{Origin:origin,"content-type":"application/json"},body:JSON.stringify({prompt:"What is the latest policy today?"})});
-  const disabled=await worker.fetch(req,env);
+  const makeRequest=()=>new Request("https://worker.example/api/ask",{method:"POST",headers:{Origin:origin,"content-type":"application/json"},body:JSON.stringify({prompt:"What is the latest policy today?"})});
+  const disabled=await worker.fetch(makeRequest(),env);
   assert.equal(disabled.status,503);
   assert.equal(called,false);
-  const enabled=await worker.fetch(req,{...env,ENABLE_GOOGLE_SEARCH:"true"});
+  const enabled=await worker.fetch(makeRequest(),{...env,ENABLE_GOOGLE_SEARCH:"true"});
   const data=await enabled.json();
   assert.equal(enabled.status,200);
   assert.equal(data.grounded,true);
