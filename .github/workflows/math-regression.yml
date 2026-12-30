@@ -4,9 +4,14 @@ on:
   pull_request:
     paths:
       - "ai-assistant.js"
+      - "ai-assistant.js"
       - "ai-worker/src/index.js"
+      - "ai-worker/src/workstation-engines.mjs"
+      - "tests/ai-workstation-engines.test.mjs"
+      - "tests/ai-worker.test.mjs"
       - "ai-worker/src/calculations.mjs"
       - "ai-worker/src/workstation-engines.mjs"
+      - "tests/ai-worker.test.mjs"
       - "tests/ai-workstation-engines.test.mjs"
       - "tests/ai-calculations.test.mjs"
       - "engineering-analysis.js"
@@ -104,6 +109,7 @@ jobs:
           node --test
           tests/ai-calculations.test.mjs
           tests/ai-workstation-engines.test.mjs
+          tests/ai-worker.test.mjs
           tests/matrix-analysis.test.js
           tests/engineering-analysis.test.js
           tests/financial-analysis.test.js
