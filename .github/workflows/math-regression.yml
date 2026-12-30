@@ -6,6 +6,8 @@ on:
       - "ai-assistant.js"
       - "ai-worker/src/index.js"
       - "ai-worker/src/calculations.mjs"
+      - "ai-worker/src/workstation-engines.mjs"
+      - "tests/ai-workstation-engines.test.mjs"
       - "tests/ai-calculations.test.mjs"
       - "engineering-analysis.js"
       - "engineering-ui.js"
@@ -78,6 +80,7 @@ jobs:
           node-version: 22
       - name: Check mathematical module syntax
         run: >-
+          node --input-type=module --check < ai-worker/src/workstation-engines.mjs &&
           node --check ai-assistant.js &&
           node --input-type=module --check < ai-worker/src/index.js &&
           node --check ai-worker/src/calculations.mjs &&
@@ -97,6 +100,7 @@ jobs:
         run: >-
           node --test
           tests/ai-calculations.test.mjs
+          tests/ai-workstation-engines.test.mjs
           tests/matrix-analysis.test.js
           tests/engineering-analysis.test.js
           tests/financial-analysis.test.js
