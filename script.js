@@ -706,23 +706,33 @@ function buildAmortRows(P, rate, n) {
   const denominator = rate === 0 ? 1 : -Math.expm1(-n * Math.log1p(rate));
   const M = rate === 0 ? P / n : P * rate / denominator;
   if (!Number.isFinite(M)) throw new Error("Unable to calculate a finite payment for these inputs.");
-  let bal = P;
+  // Build the displayed schedule in integer cents so displayed principal,
+  // interest and balances reconcile exactly to the displayed opening principal.
+  const openingCents = Math.round(P * 100);
+  const paymentCents = Math.round(M * 100);
+  if (!Number.isSafeInteger(openingCents) || !Number.isSafeInteger(paymentCents)) {
+    throw new Error("The displayed amortization schedule supports amounts up to the safe cent-precision range.");
+  }
+  let balanceCents = openingCents;
   const rows = [];
   for (let i = 1; i <= n; i++) {
-    const interest = bal * rate;
-    const principal = i === n ? bal : M - interest;
-    bal = Math.max(0, bal - principal);
-    if (![interest, principal, bal].every(Number.isFinite)) {
+    const interestCents = Math.round((balanceCents / 100) * rate * 100);
+    const principalCents = i === n ? balanceCents : paymentCents - interestCents;
+    if (principalCents <= 0 || !Number.isSafeInteger(interestCents)) {
+      throw new Error("The rounded payment cannot reduce the balance; review the rate and term.");
+    }
+    balanceCents = Math.max(0, balanceCents - principalCents);
+    if (![interestCents, principalCents, balanceCents].every(Number.isSafeInteger)) {
       throw new Error("Amortization schedule exceeds the supported numeric range.");
     }
     rows.push({
       n: i,
-      interest: +interest.toFixed(2),
-      principal: +principal.toFixed(2),
-      balance: +bal.toFixed(2)
+      interest: interestCents / 100,
+      principal: principalCents / 100,
+      balance: balanceCents / 100
     });
   }
-  return { rows, monthlyPayment: M };
+  return { rows, monthlyPayment: paymentCents / 100 };
 }
 
 function renderAmortUI() {
@@ -893,15 +903,10 @@ $("fin-btn").addEventListener("click", () => {
     } else if (mode === "fire") {
       const target = t;
       requireValues([p,r,n,target], ["current balance","monthly rate","monthly contribution","target"]);
-      if (p < 0 || r < -1 || n < 0 || target <= 0) throw new Error("Balances and contributions cannot be negative; rate must exceed -1 and target must be positive.");
-      let bal = p, months = 0;
-      while (bal < target && months < 1200) {
-        bal = bal * (1 + r) + n;
-        months++;
-        if (!Number.isFinite(bal)) throw new Error("Projection exceeds the supported numeric range.");
-      }
-      desc = months >= 1200 ? "Target not reached in 100 years." :
-        `Reached target in ${months} months (${(months/12).toFixed(1)} years)`;
+      const projection = window.ZerashFinancialAnalysis.fire(p,r,n,target,1200);
+      desc = projection.reached
+        ? `Reached target in ${projection.months} months (${projection.years.toFixed(1)} years); projected balance ${round(projection.projectedBalance,2)}`
+        : `Target not reached within 100 years; projected balance ${round(projection.projectedBalance,2)}`;
       $("amort-ui").style.display = "none";
     }
     out.textContent = desc;
@@ -1050,8 +1055,8 @@ $("arch-btn").addEventListener("click", () => {
     } else if (mode === "beam") {
       requireValues([a,b,c], ["load","span","load type"]);
       if (a < 0 || b <= 0 || ![1,2].includes(c)) throw new Error("Load must be non-negative, span positive, and load type must be 1 or 2.");
-      const M = c === 2 ? (a * b * b) / 8 : (a * b) / 4;
-      desc = `Max moment M ≈ ${round(M,3)} kN·m`;
+      const beamEstimate = window.ZerashEngineeringAnalysis.architecture("beam",a,b,c);
+      desc = `Max moment M ≈ ${round(beamEstimate.value,3)} kN·m (preliminary estimate only; not a structural design or safety approval)`;
     } else {
       throw new Error("Choose a supported architectural calculation.");
     }
