@@ -92,7 +92,7 @@ try{
  await page.selectOption("#matrix-op","mul22");
  for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"],["n00","5"],["n01","6"],["n10","7"],["n11","8"]]) await page.locator("#"+id).fill(value);
  await page.locator("#matrix-btn").click();
- if (!/19, 22.*43, 50/.test(await page.locator("#matrix-result").textContent())) throw new Error("2x2 matrix multiplication reference case failed.");
+ if(!/19[\s\S]*22[\s\S]*43[\s\S]*50/.test(await page.locator("#matrix-result").textContent()))throw new Error("2x2 matrix multiplication reference case failed: "+await page.locator("#matrix-result").textContent());
  await page.selectOption("#module-select","finance");
  await page.selectOption("#fin-mode","loan");
  await page.locator("#fin-p").fill("1000");
@@ -178,7 +178,7 @@ try{
  await page.locator("#arch-a").fill("3");
  await page.locator("#arch-b").fill("4");
  await page.locator("#arch-btn").click();
- if(!/5(?:\.000000)?/.test(await page.locator("#arch-result").textContent()))throw new Error("Pythagorean calculation failed.");
+ if(!/=\s*5(?:\D|$)/.test(await page.locator("#arch-result").textContent()))throw new Error("Pythagorean calculation failed: "+await page.locator("#arch-result").textContent());
  await page.selectOption("#arch-mode","volume");
  await page.locator("#arch-a").fill("2");
  await page.locator("#arch-b").fill("3");
@@ -192,6 +192,8 @@ try{
  await page.locator("#arch-btn").click();
  const concreteText=await page.locator("#arch-result").textContent();
  if(!/Cement ≈ 317 kg/.test(concreteText)||!/Sand ≈ 704 kg/.test(concreteText)||!/Aggregate ≈ 1320 kg/.test(concreteText))throw new Error("Concrete 1:2:4 dry-volume reference case failed.");
+  await page.locator("#arch-b").fill("6");await page.locator("#arch-btn").click();
+  if(!/seven total parts/i.test(await page.locator("#arch-result").textContent()))throw new Error("Concrete estimator accepted an invalid 1:2:4 ratio denominator.");
  await page.selectOption("#arch-mode","beam");
  await page.locator("#arch-a").fill("10");
  await page.locator("#arch-b").fill("4");
@@ -207,6 +209,8 @@ try{
  await page.locator("#expr-input").fill("2+3*(4^2)");
  await page.locator("#expr-btn").click();
  if(!/50/.test(await page.locator("#expr-result").textContent()))throw new Error("Expression parser UI reference case failed.");
+  await page.locator("#expr-input").fill("1km+1kg");await page.locator("#expr-btn").click();
+  if(!/incompatible units/i.test(await page.locator("#expr-result").textContent()))throw new Error("Expression parser allowed incompatible physical units to be added.");
  await page.selectOption("#module-select","statistics");
  await page.locator("#stat-input").fill("1, 2, 2, 3");
  await page.locator("#stat-btn").click();
@@ -252,6 +256,8 @@ try{
  await page.locator("#roof-run").fill("4");
  await page.locator("#roof-btn").click();
  if(!/36\.87/.test(await page.locator("#roof-result").textContent())||!/75/.test(await page.locator("#roof-result").textContent())||!/5(?:\.0000)?/.test(await page.locator("#roof-result").textContent()))throw new Error("Roof pitch 3-4-5 reference case failed.");
+  await page.locator("#roof-run").fill("0");await page.locator("#roof-btn").click();
+  if(!/positive/i.test(await page.locator("#roof-result").textContent()))throw new Error("Roof calculator accepted zero run.");
 
  
  // Additional independent reference checks across engineering and construction modes.
@@ -281,7 +287,7 @@ try{
  if(!/6\.0000 m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Heron display mismatch.");
  await page.selectOption("#arch-mode","rebar");
  await page.locator("#arch-a").fill("12");await page.locator("#arch-b").fill("6");await page.locator("#arch-btn").click();
- if(!/6\.222 kg/.test(await page.locator("#arch-result").textContent()))throw new Error("Rebar display mismatch.");
+ if(!/5\.333 kg/.test(await page.locator("#arch-result").textContent()))throw new Error("Rebar display mismatch.");
  await page.selectOption("#module-select","estimator");
  await page.locator("#est-len").fill("4");await page.locator("#est-wid").fill("3");await page.locator("#est-cov").fill("6");await page.locator("#est-coats").fill("2");await page.locator("#est-btn").click();
  if(!/24\.00 m²/.test(await page.locator("#est-result").textContent())||!/4 unit/.test(await page.locator("#est-result").textContent()))throw new Error("Surface estimator display mismatch.");
