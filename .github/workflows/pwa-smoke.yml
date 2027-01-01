@@ -12,6 +12,9 @@ on:
       - "script.js"
       - "financial-analysis.js"
       - "engineering-analysis.js"
+      - "expression-parser.js"
+      - "matrix-analysis.js"
+      - "math-core.js"
       - "index.html"
       - "assets/**"
   pull_request:
