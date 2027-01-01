@@ -84,6 +84,11 @@ try{
  for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"]]) await page.locator("#"+id).fill(value);
  await page.locator("#matrix-btn").click();
  if (!/-2/.test(await page.locator("#matrix-result").textContent())) throw new Error("2x2 determinant reference case failed.");
+
+ await page.selectOption("#matrix-op","det3");
+ for(const [id,value] of [["m00","1"],["m01","2"],["m02","3"],["m10","0"],["m11","1"],["m12","4"],["m20","5"],["m21","6"],["m22","0"]])await page.locator("#"+id).fill(value);
+ await page.locator("#matrix-btn").click();
+ if(!/1/.test(await page.locator("#matrix-result").textContent()))throw new Error("3x3 determinant browser reference case failed.");
  await page.selectOption("#matrix-op","mul22");
  for (const [id,value] of [["m00","1"],["m01","2"],["m10","3"],["m11","4"],["n00","5"],["n01","6"],["n10","7"],["n11","8"]]) await page.locator("#"+id).fill(value);
  await page.locator("#matrix-btn").click();
@@ -306,6 +311,11 @@ try{
  if(!/m/.test(await page.locator("#sym-eval-result").textContent()))throw new Error("Symbolic unit evaluation did not return a length unit.");
  if(await page.locator("#mat-btn").count()){
   await page.locator("#mat-a").fill("1,2;3,4");await page.selectOption("#mat-op","det");await page.locator("#mat-btn").click();
+  if(!/-2/.test(await page.locator("#mat-result").textContent()))throw new Error("Symbolic matrix determinant reference case failed.");
+  for(const [op,pattern] of [["inv",/A⁻¹|A\^{-1}/],["transpose",/Aᵀ|A\^\{T\}/],["trace",/5/],["mul",/19|22|43|50/],["add",/6|8|10|12/],["eigen",/L|lambda|λ/]]){
+   await page.locator("#mat-a").fill("1,2;3,4");await page.locator("#mat-b").fill("5,6;7,8");await page.selectOption("#mat-op",op);await page.locator("#mat-btn").click();
+   if(!pattern.test(await page.locator("#mat-result").textContent()))throw new Error("Symbolic matrix "+op+" operation failed.");
+  }
   if(!/-2/.test(await page.locator("#mat-result").textContent()))throw new Error("Symbolic matrix determinant reference case failed.");
   await page.locator("#mat-a").fill("1,2;3");await page.locator("#mat-btn").click();
   if(!/Error|dimension|square/i.test(await page.locator("#mat-result").textContent()))throw new Error("Malformed symbolic matrix was not rejected.");
