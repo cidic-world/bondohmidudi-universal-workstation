@@ -9,6 +9,9 @@ on:
       - "manifest.webmanifest"
       - "pwa-register.js"
       - "workstation.html"
+      - "script.js"
+      - "financial-analysis.js"
+      - "engineering-analysis.js"
       - "index.html"
       - "assets/**"
   pull_request:
@@ -18,6 +21,9 @@ on:
       - "manifest.webmanifest"
       - "pwa-register.js"
       - "workstation.html"
+      - "script.js"
+      - "financial-analysis.js"
+      - "engineering-analysis.js"
       - "index.html"
       - "assets/**"
   workflow_dispatch:
