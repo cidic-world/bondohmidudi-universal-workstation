@@ -111,7 +111,7 @@ export default {
     if (!originAllowed) return response({ error: "Origin not allowed. Configure ALLOWED_ORIGINS for your calculator website." }, 403, "");
 
     if (!env.GEMINI_API_KEY) return response({ error: "AI service is not configured on the server." }, 503, origin);
-    if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") || "")) {
+    if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type") || "")) {
       return response({ error: "Content-Type must be application/json." }, 415, origin);
     }
     const contentLength = Number(request.headers.get("content-length") || 0);
