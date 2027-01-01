@@ -502,7 +502,7 @@ $("base-convert").addEventListener("click", () => {
     addLogEntry(`💻 Base${from} ${raw} → dec ${x.decimal}`);
   }catch(error){out.textContent="Error: "+error.message;}
 });
-$("bit-btn").addEventListener("click"$("bit-btn").addEventListener("click", () => {
+$("bit-btn").addEventListener("click", () => {
   const a = integer("bit-a"), b = integer("bit-b");
   const op = $("bit-op").value;
   let r;
