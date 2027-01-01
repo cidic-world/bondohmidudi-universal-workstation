@@ -328,6 +328,42 @@ async function handleCallback(request, env, token) {
 
   return json({ received: true, status: "paid" });
 }
+async function getAccountDashboard(request, env, user) {
+  if (!env.DB) return json({ error: "Subscription database is not connected yet." }, 503, request.headers.get("Origin"));
+  const row = await env.DB.prepare(
+    "SELECT plan, status, current_period_start, current_period_end FROM subscriptions WHERE firebase_uid = ? LIMIT 1"
+  ).bind(user.uid).first();
+  const now = Math.floor(Date.now() / 1000);
+  const active = !!row && row.status === "active" && Number(row.current_period_end) > now;
+  const plan = active && ["plus", "professional"].includes(row.plan) ? row.plan : "free";
+  const catalog = {
+    free: { name: "Free", price: "$0 / forever", apiRequestsPer30Days: 100, requestsPerMinute: 60, developerDashboard: false, apiKeyManagement: false, webhookAutomation: false },
+    plus: { name: "Plus", price: "$4 / month", apiRequestsPer30Days: 10000, requestsPerMinute: 120, developerDashboard: true, apiKeyManagement: true, webhookAutomation: false },
+    professional: { name: "Professional", price: "$8 / month", apiRequestsPer30Days: 50000, requestsPerMinute: 300, developerDashboard: true, apiKeyManagement: true, webhookAutomation: true }
+  };
+  const selected = catalog[plan];
+  return json({
+    account: { email: user.email, emailVerified: true },
+    membership: {
+      plan,
+      status: active ? "active" : "inactive",
+      currentPeriodStart: active ? row.current_period_start : null,
+      currentPeriodEnd: active ? row.current_period_end : null
+    },
+    entitlements: {
+      calculatorAccess: true,
+      apiRequestsPer30Days: selected.apiRequestsPer30Days,
+      requestsPerMinute: selected.requestsPerMinute,
+      developerDashboard: selected.developerDashboard,
+      apiKeyManagement: selected.apiKeyManagement,
+      webhookAutomation: selected.webhookAutomation
+    },
+    usage: { metered: false, requestsUsed: null, allowance: selected.apiRequestsPer30Days, window: "rolling 30 days", reason: "API request metering is not connected to this Worker yet." },
+    catalog,
+    serverTime: now
+  }, 200, request.headers.get("Origin"));
+}
+
 async function getSubscription(request, env, user) {
   if (!env.DB) return json({ error: "Subscription database is not connected yet." }, 503, request.headers.get("Origin"));
   const row = await env.DB.prepare(
@@ -362,9 +398,9 @@ export default {
       return json({ status: "online", service: "Zerash Workstation Payments", mode: "sandbox" }, 200, originAllowed(origin, env) ? origin : "");
     }
     if (!corsHeaders) return json({ error: "Origin not allowed." }, 403);
-    if (url.pathname !== "/api/checkout" && url.pathname !== "/api/subscription") return json({ error: "Not found." }, 404, origin);
+    if (url.pathname !== "/api/checkout" && url.pathname !== "/api/subscription" && url.pathname !== "/api/account") return json({ error: "Not found." }, 404, origin);
     if (url.pathname === "/api/checkout" && request.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
-    if (url.pathname === "/api/subscription" && request.method !== "GET") return json({ error: "Method not allowed." }, 405, origin);
+    if ((url.pathname === "/api/subscription" || url.pathname === "/api/account") && request.method !== "GET") return json({ error: "Method not allowed." }, 405, origin);
 
     let user;
     try {
@@ -384,6 +420,7 @@ export default {
         return json({ error: "Checkout could not be processed." }, 500, origin);
       }
     }
+    if (url.pathname === "/api/account") return getAccountDashboard(request, env, user);
     return getSubscription(request, env, user);
   }
 };
