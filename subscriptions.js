@@ -1,136 +1,164 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, getIdToken } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { PAYMENTS_API_BASE, paymentsApiConfigured } from "./payments-config.js";
 
 (() => {
   "use strict";
-  const plans = {
-    free: { name: "Free", price: "$0 / forever" },
-    plus: { name: "Plus", price: "$4 / month" },
-    professional: { name: "Professional", price: "$8 / month" }
-  };
   const $ = id => document.getElementById(id);
-  const buttons = [...document.querySelectorAll("[data-select-plan]")];
-  const message = $("membership-message");
-  const statusBadge = $("membership-status");
+  const plans = {
+    free: { name: "Free", price: "$0 / forever", rank: 0 },
+    plus: { name: "Plus", price: "$4 / month", rank: 1 },
+    professional: { name: "Professional", price: "$8 / month", rank: 2 }
+  };
+  const labels = [
+    ["calculatorAccess", "Existing calculator modules"],
+    ["developerDashboard", "Developer dashboard"],
+    ["apiKeyManagement", "Create and revoke API keys"],
+    ["webhookAutomation", "Webhook automation"]
+  ];
   let currentUser = null;
-  let busy = false;
+  let accountData = null;
   let previewPlan = null;
+  let requestSequence = 0;
 
-  function say(text, kind = "info") {
-    message.textContent = text;
-    statusBadge.textContent = kind === "success" ? "Subscription active" :
-      kind === "pending" ? "Payment pending" :
-      kind === "error" ? "Action required" : "Preview mode";
-    statusBadge.style.borderColor = kind === "success" ? "rgba(70,230,170,.45)" : "";
-    statusBadge.style.color = kind === "success" ? "#a8ffe1" : "";
-  }
-
-  function setBusy(value) {
-    busy = value;
-    buttons.forEach(button => { button.disabled = value; });
-  }
-
-  function render(plan, state, end) {
-    const info = plans[plan] || plans.free;
-    $("current-plan").textContent = info.name;
-    $("current-price").textContent = info.price;
-    $("current-status").textContent = state || "Not subscribed";
-    buttons.forEach(button => {
-      const buttonPlan = button.dataset.selectPlan;
-      const selected = buttonPlan === previewPlan;
-      const isCurrent = buttonPlan === plan && state === "Active";
-      button.textContent = selected ? "Preview selected" : (isCurrent ? "Current membership" : "Preview " + plans[buttonPlan].name);
-      button.setAttribute("aria-pressed", String(selected));
-    });
-    if (end) {
-      const date = new Date(Number(end) * 1000);
-      if (!Number.isNaN(date.getTime())) $("current-status").textContent = "Active until " + date.toLocaleDateString();
+  function message(text, kind = "info") {
+    const target = $("membership-message");
+    if (target) target.textContent = text;
+    const badge = $("membership-status");
+    if (badge) {
+      badge.textContent = kind === "error" ? "Status unavailable" : kind === "ready" ? "Backend verified" : "Account dashboard";
+      badge.style.borderColor = kind === "error" ? "rgba(255,120,120,.5)" : "";
+      badge.style.color = kind === "error" ? "#ffc1c1" : "";
     }
   }
 
-  async function api(path, options = {}) {
-    if (!paymentsApiConfigured) throw new Error("The sandbox Payments Worker URL has not been configured yet.");
-    if (!currentUser) throw new Error("Sign in with your verified Zerash account first.");
+  async function api(path) {
+    if (!paymentsApiConfigured) throw new Error("The account service URL is not configured. The dashboard cannot verify membership yet.");
+    if (!currentUser) throw new Error("Sign in with your verified Zerash account to view your membership.");
     const token = await getIdToken(currentUser, true);
-    const response = await fetch((PAYMENTS_API_BASE.endsWith("/") ? PAYMENTS_API_BASE.slice(0, -1) : PAYMENTS_API_BASE) + path, {
-      ...options,
-      headers: {
-        "Authorization": "Bearer " + token,
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...(options.headers || {})
-      }
+    const base = PAYMENTS_API_BASE.replace(/\/$/, "");
+    const response = await fetch(base + path, {
+      method: "GET",
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" }
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "The payment service returned an error (" + response.status + ").");
+    if (!response.ok) throw new Error(data.error || "Account service returned HTTP " + response.status + ".");
     return data;
   }
 
-  async function refreshSubscription(showMessage = false) {
-    const data = await api("/api/subscription");
-    if (data.status === "active" && plans[data.plan]) {
-      render(data.plan, "Active", data.currentPeriodEnd);
-      if (showMessage) say("Your " + plans[data.plan].name + " membership is active. Payment was confirmed by the sandbox service.", "success");
-    } else {
-      render("free", "Not subscribed");
-      if (showMessage) say("No paid subscription is active yet. You can start a sandbox checkout when ready.");
-    }
-    return data;
+  function dateLabel(seconds) {
+    if (!seconds) return "Not applicable";
+    const date = new Date(Number(seconds) * 1000);
+    return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
 
-  async function waitForActivation() {
-    const deadline = Date.now() + 120000;
-    while (Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 5000));
-      const data = await api("/api/subscription");
-      if (data.status === "active" && data.plan !== "free") {
-        render(data.plan, "Active", data.currentPeriodEnd);
-        say("Payment confirmed. Your " + plans[data.plan].name + " membership is now active.", "success");
-        return true;
-      }
+  function renderEntitlements(entitlements) {
+    const root = $("entitlement-list");
+    root.replaceChildren();
+    for (const [key, label] of labels) {
+      const item = document.createElement("div");
+      item.className = "detail";
+      const title = document.createElement("span");
+      title.textContent = label;
+      const value = document.createElement("strong");
+      value.textContent = entitlements[key] ? "Included" : (key === "calculatorAccess" ? "Unavailable" : "Not included");
+      item.append(title, value);
+      root.append(item);
     }
-    say("The sandbox prompt was sent. Confirmation has not arrived yet. You can refresh this page later to check your membership.", "pending");
-    return false;
+    const limits = document.createElement("div");
+    limits.className = "detail";
+    const title = document.createElement("span");
+    title.textContent = "API allowance / rate limit";
+    const value = document.createElement("strong");
+    value.textContent = Number(entitlements.apiRequestsPer30Days).toLocaleString() + " / 30 days · " + Number(entitlements.requestsPerMinute).toLocaleString() + " per minute";
+    limits.append(title, value);
+    root.append(limits);
   }
 
-  function choosePlan(plan) {
-    if (!plans[plan]) return;
-    previewPlan = plan;
-    buttons.forEach(button => {
+  function renderPreview() {
+    if (!accountData) return;
+    const current = accountData.membership.plan;
+    const target = previewPlan || current;
+    $("preview-current").textContent = plans[current].name;
+    $("preview-target").textContent = plans[target].name;
+    const direction = target === current ? "No change" : plans[target].rank > plans[current].rank ? "Upgrade preview" : "Downgrade preview";
+    $("preview-direction").textContent = direction;
+    $("plan-preview-selection").textContent = target === current
+      ? "This matches your backend-confirmed plan. Your account is unchanged."
+      : direction + ": " + plans[current].name + " → " + plans[target].name + ". This is comparison only; your current " + plans[current].name + " membership and entitlements remain unchanged. No checkout or payment is started.";
+    document.querySelectorAll("[data-select-plan]").forEach(button => {
       const selected = button.dataset.selectPlan === previewPlan;
       button.setAttribute("aria-pressed", String(selected));
       button.textContent = selected ? "Preview selected" : "Preview " + plans[button.dataset.selectPlan].name;
     });
-    const preview = $("plan-preview-selection");
-    if (preview) preview.textContent = plans[plan].name + " selected for preview only. Your actual membership and feature access have not changed. No checkout or payment has been started.";
-    say(plans[plan].name + " preview selected. This does not activate paid access or change your account.");
   }
 
-  buttons.forEach(button => button.addEventListener("click", () => choosePlan(button.dataset.selectPlan)));
-  $("reset-plan").addEventListener("click", () => {
-    say("Your membership status is controlled by the verified payment record. This button no longer changes a paid subscription.");
-    if (currentUser) refreshSubscription().catch(error => say(error.message, "error"));
-  });
-  $("year").textContent = new Date().getFullYear();
+  function render(data) {
+    accountData = data;
+    const plan = plans[data.membership?.plan] ? data.membership.plan : "free";
+    const active = data.membership?.status === "active";
+    $("account-identity").textContent = data.account?.email || "Verified account";
+    $("current-plan").textContent = plans[plan].name;
+    $("current-price").textContent = plans[plan].price;
+    $("current-status").textContent = active ? "Active" : "Free access";
+    $("period-end").textContent = active ? dateLabel(data.membership.currentPeriodEnd) : "Not applicable";
+    const usage = data.usage || {};
+    $("usage-status").textContent = usage.metered ? "Metered" : "Not connected";
+    $("usage-used").textContent = usage.metered && Number.isFinite(usage.requestsUsed) ? Number(usage.requestsUsed).toLocaleString() : "Not yet metered";
+    $("usage-limit").textContent = Number(data.entitlements.apiRequestsPer30Days).toLocaleString() + " requests";
+    $("usage-window").textContent = usage.window || "Rolling 30 days";
+    $("usage-message").textContent = usage.reason || (usage.metered ? "Usage is supplied by the backend meter." : "Usage figures are not available because API metering is not connected. No usage total is estimated.");
+    renderEntitlements(data.entitlements);
+    if (!previewPlan) previewPlan = plan;
+    renderPreview();
+    message("Membership and entitlements were returned by the authenticated backend. Plan previews do not alter them.", "ready");
+  }
 
+  async function refresh() {
+    const sequence = ++requestSequence;
+    try {
+      const data = await api("/api/account");
+      if (sequence === requestSequence) render(data);
+    } catch (error) {
+      if (sequence !== requestSequence) return;
+      $("account-identity").textContent = currentUser ? "Signed in; verification unavailable" : "Sign in required";
+      $("current-plan").textContent = "Unverified";
+      $("current-price").textContent = "—";
+      $("current-status").textContent = "Unavailable";
+      $("period-end").textContent = "—";
+      $("usage-status").textContent = "Unavailable";
+      $("usage-used").textContent = "Unavailable";
+      $("usage-limit").textContent = "—";
+      $("usage-window").textContent = "—";
+      $("entitlement-list").textContent = "Entitlements are hidden until the backend verifies your account.";
+      message(error.message, "error");
+    }
+  }
+
+  document.querySelectorAll("[data-select-plan]").forEach(button => {
+    button.addEventListener("click", () => {
+      if (!plans[button.dataset.selectPlan] || !accountData) return;
+      previewPlan = button.dataset.selectPlan;
+      renderPreview();
+    });
+  });
+  $("reset-plan")?.addEventListener("click", () => { previewPlan = null; refresh(); });
   const auth = getAuth(initializeApp(firebaseConfig));
-  onAuthStateChanged(auth, async user => {
+  onAuthStateChanged(auth, user => {
     currentUser = user;
+    accountData = null;
+    previewPlan = null;
     if (!user) {
-      render("free", "Sign in required");
-      say("Sign in with your verified Zerash account to view membership or start sandbox checkout.");
+      $("account-identity").textContent = "Sign in required";
+      $("current-plan").textContent = "Unverified";
+      $("current-status").textContent = "Sign in required";
+      $("entitlement-list").textContent = "Sign in with your verified Zerash account to load server-confirmed entitlements.";
+      message("Sign in with your verified Zerash account to view the subscription dashboard.");
       return;
     }
-    try {
-      await refreshSubscription();
-      if (!paymentsApiConfigured) {
-        say("Your account is signed in. Add the deployed sandbox Worker URL to payments-config.js to enable checkout.");
-      }
-    } catch (error) {
-      render("free", "Status unavailable");
-      say(error.message, "error");
-    }
+    refresh();
   });
+  $("year").textContent = new Date().getFullYear();
 })();
