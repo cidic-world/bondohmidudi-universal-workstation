@@ -947,7 +947,8 @@ $("arch-btn").addEventListener("click", () => {
     let x;
     if(mode==="stairs")x=window.ZerashEngineeringAnalysis.architecture(mode,a,b,Number.isFinite(rawC)?rawC:190);
     else if(mode==="concrete")x=window.ZerashEngineeringAnalysis.architecture(mode,a,Number.isFinite(b)?b:undefined);
-    else x=window.ZerashEngineeringAnalysis.architecture(mode,a,b,rawC);
+    else if(["volume","trapezoid","heron","beam"].includes(mode))x=window.ZerashEngineeringAnalysis.architecture(mode,a,b,rawC);
+    else x=window.ZerashEngineeringAnalysis.architecture(mode,a,b);
     let desc;
     if(mode==="stairs"){
       const d=x.details;desc=`Risers: ${d.risers} @ ${round(d.actualRiser,1)} mm; treads: ${d.treads} @ ${round(d.treadDepth,1)} mm; total horizontal run ≈ ${round(d.totalRun,0)} mm (preliminary layout estimate only)`;
@@ -960,14 +961,13 @@ $("arch-btn").addEventListener("click", () => {
     else if(mode==="trapezoid")desc=`Area = (${a}+${b})/2 × ${rawC} = ${round(x.value,4)} m²`;
     else if(mode==="circle-seg")desc=`Segment area = ${round(x.value,4)} m²`;
     else if(mode==="heron")desc=`Area = ${round(x.value,4)} m²`;
-    else if(mode==="rebar")desc=`Rebar ⌀${a}mm: ${round((a*a)/162,3)} kg/m × ${b}m = ${round(x.value,3)} kg`;
+    else if(mode==="rebar")desc=`Rebar ⌀${a} mm × ${b} m ≈ ${round(x.value,3)} kg (nominal estimate)`;
     if(/(?:NaN|Infinity)/.test(desc))throw new Error("Result exceeds the supported numeric range.");
     $("arch-result").textContent=desc;addLogEntry(`📐 ${desc.split("\\n")[0]}`);
   }catch(error){$("arch-result").textContent="Error: "+error.message;}
 });
 
 // ============================================================
-// 13. ROOF PITCH// ============================================================
 // 13. ROOF PITCH
 // ============================================================
 $("roof-btn").addEventListener("click", () => {
@@ -979,7 +979,6 @@ $("roof-btn").addEventListener("click", () => {
 });
 
 // ============================================================
-// 14. ESTIMATOR// ============================================================
 // 14. ESTIMATOR
 // ============================================================
 $("est-btn").addEventListener("click", () => {
