@@ -107,3 +107,29 @@ test("roof calculation preserves the input length unit",()=>{
  assert.equal(x.rafter,10);
  assert.match(x.assumptions,/same length unit/i);
 });
+
+test("trapezoid area avoids avoidable intermediate overflow",()=>{
+ assert.ok(Math.abs(e.architecture("trapezoid",1e308,1e308,1e-308).value-1)<1e-12);
+});
+test("beam formulas preserve finite values with large loads",()=>{
+ assert.ok(Math.abs(e.architecture("beam",Number.MAX_VALUE,2,1).value-Number.MAX_VALUE/2)<1e293);
+ assert.ok(Math.abs(e.architecture("beam",Number.MAX_VALUE,2,2).value-Number.MAX_VALUE/2)<1e293);
+});
+test("stair estimate exposes independent riser tread and run values",()=>{
+ const x=e.architecture("stairs",2800,250,190);
+ assert.equal(x.details.risers,15);assert.equal(x.details.treads,14);
+ assert.equal(x.details.actualRiser,2800/15);assert.equal(x.value,3500);
+ assert.throws(()=>e.architecture("stairs",2800,250,0));
+});
+test("concrete estimate exposes auditable 1:2:4 quantities",()=>{
+ const x=e.architecture("concrete",1);
+ assert.equal(x.details.dryVolume,1.54);
+ assert.equal(x.details.cement,1.54/7*1440);
+ assert.equal(x.details.sand,1.54/7*2*1600);
+ assert.equal(x.details.aggregate,1.54/7*4*1500);
+ assert.throws(()=>e.architecture("concrete",1,6));
+});
+test("roof pitch remains stable for equal very large dimensions",()=>{
+ const x=e.roof(Number.MAX_VALUE,Number.MAX_VALUE);
+ assert.equal(x.angle,45);assert.equal(x.slope,100);
+});
