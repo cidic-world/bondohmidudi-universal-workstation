@@ -495,20 +495,14 @@ $("matrix-btn").addEventListener("click", () => {
 // 6. BASE + BITWISE
 // ============================================================
 $("base-convert").addEventListener("click", () => {
-  const from = parseInt($("base-from").value, 10);
-  const raw = $("base-input").value.trim();
-  const out = $("base-result");
+  const from=parseInt($("base-from").value,10),raw=$("base-input").value.trim(),out=$("base-result");
   try {
-    if (!raw || ![2,8,10,16].includes(from)) throw new Error("Choose a supported base and enter a value.");
-    const validDigits = from === 2 ? /^[01]+$/ : from === 8 ? /^[0-7]+$/ : from === 10 ? /^\d+$/ : /^[0-9a-f]+$/i;
-    if (!validDigits.test(raw)) throw new Error("The value contains digits not valid for base " + from);
-    const dec = parseInt(raw, from);
-    if (!Number.isSafeInteger(dec)) throw new Error("Value exceeds the safe integer range.");
-    out.textContent = `Decimal: ${dec}\nBinary:  ${dec.toString(2)}\nOctal:   ${dec.toString(8)}\nHexadecimal: ${dec.toString(16).toUpperCase()}`;
-    addLogEntry(`💻 Base${from} ${raw} → dec ${dec}`);
-  } catch (err) { out.textContent = "Error: " + err.message; }
+    const x=window.ZerashMathCore.baseConvert(raw,from);
+    out.textContent=`Decimal: ${x.decimal}\\nBinary:  ${x.binary}\\nOctal:   ${x.octal}\\nHexadecimal: ${x.hexadecimal}`;
+    addLogEntry(`💻 Base${from} ${raw} → dec ${x.decimal}`);
+  }catch(error){out.textContent="Error: "+error.message;}
 });
-$("bit-btn").addEventListener("click", () => {
+$("bit-btn").addEventListener("click"$("bit-btn").addEventListener("click", () => {
   const a = integer("bit-a"), b = integer("bit-b");
   const op = $("bit-op").value;
   let r;
@@ -703,36 +697,8 @@ let amortState = {
 };
 
 function buildAmortRows(P, rate, n) {
-  const denominator = rate === 0 ? 1 : -Math.expm1(-n * Math.log1p(rate));
-  const M = rate === 0 ? P / n : P * rate / denominator;
-  if (!Number.isFinite(M)) throw new Error("Unable to calculate a finite payment for these inputs.");
-  // Build the displayed schedule in integer cents so displayed principal,
-  // interest and balances reconcile exactly to the displayed opening principal.
-  const openingCents = Math.round(P * 100);
-  const paymentCents = Math.round(M * 100);
-  if (!Number.isSafeInteger(openingCents) || !Number.isSafeInteger(paymentCents)) {
-    throw new Error("The displayed amortization schedule supports amounts up to the safe cent-precision range.");
-  }
-  let balanceCents = openingCents;
-  const rows = [];
-  for (let i = 1; i <= n; i++) {
-    const interestCents = Math.round((balanceCents / 100) * rate * 100);
-    const principalCents = i === n ? balanceCents : paymentCents - interestCents;
-    if (principalCents <= 0 || !Number.isSafeInteger(interestCents)) {
-      throw new Error("The rounded payment cannot reduce the balance; review the rate and term.");
-    }
-    balanceCents = Math.max(0, balanceCents - principalCents);
-    if (![interestCents, principalCents, balanceCents].every(Number.isSafeInteger)) {
-      throw new Error("Amortization schedule exceeds the supported numeric range.");
-    }
-    rows.push({
-      n: i,
-      interest: interestCents / 100,
-      principal: principalCents / 100,
-      balance: balanceCents / 100
-    });
-  }
-  return { rows, monthlyPayment: paymentCents / 100 };
+  const schedule=window.ZerashFinancialAnalysis.amortization(P,rate,n);
+  return {rows:schedule.rows.map(row=>({n:row.period,interest:row.interest,principal:row.principal,balance:row.balance})),monthlyPayment:schedule.monthlyPayment};
 }
 
 function renderAmortUI() {
@@ -865,25 +831,20 @@ $("fin-btn").addEventListener("click", () => {
     if (mode === "compound") {
       requireValues([p,r,n,t], ["P","rate","compounds per year","years"]);
       if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || t < 0) throw new Error("P and n must be positive; rate and years cannot be negative; n must be a whole number.");
-      const A = p * Math.pow(1 + r/n, n*t);
-      if (!Number.isFinite(A)) throw new Error("Result exceeds the supported numeric range.");
-      desc = `A = ${round(A,2)}`;
+      const result=window.ZerashFinancialAnalysis.compound(p,r,n,t);
+      desc = `A = ${round(result.futureValue,2)}`;
       drawGrowthChart(p, r, n, t);
       $("amort-ui").style.display = "none";
     } else if (mode === "loan") {
       requireValues([p,r,n], ["principal","monthly rate","payments"]);
       if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
-      const denominator = r === 0 ? 1 : -Math.expm1(-n * Math.log1p(r));
-      const M = r === 0 ? p / n : p * r / denominator;
-      if (!Number.isFinite(M)) throw new Error("Result exceeds the supported numeric range.");
-      desc = `Monthly payment = ${round(M,2)}`;
+      const result=window.ZerashFinancialAnalysis.loan(p,r,n);
+      desc = `Monthly payment = ${round(result.monthlyPayment,2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "inflation") {
       requireValues([p,r,n], ["principal","rate","years"]);
-      if (p <= 0 || r <= -1 || n < 0) throw new Error("Principal must be positive, rate must exceed -1, and years cannot be negative.");
-      const adjusted = p * Math.pow(1+r, n);
-      if (!Number.isFinite(adjusted)) throw new Error("Result exceeds the supported numeric range.");
-      desc = `Adjusted = ${round(adjusted, 2)}`;
+      const result=window.ZerashFinancialAnalysis.inflation(p,r,n);
+      desc = `Adjusted = ${round(result.adjustedAmount,2)}`;
       $("amort-ui").style.display = "none";
     } else if (mode === "amort") {
       requireValues([p,r,n], ["principal","monthly rate","payments"]);
@@ -950,40 +911,20 @@ $("roi-mode").addEventListener("change", e => $("roi-hint").textContent = roiHin
 $("roi-hint").textContent = roiHints["roi"];
 
 $("roi-btn").addEventListener("click", () => {
-  const mode = $("roi-mode").value;
-  const a = num("roi-a"), b = num("roi-b"), c = num("roi-c"), d = num("roi-d");
-  let desc;
+  const mode=$("roi-mode").value,a=num("roi-a"),b=num("roi-b"),c=num("roi-c"),d=num("roi-d");
   try {
-    if (mode === "roi") {
-      requireValues([a,b], ["initial value","final value"]);
-      if (a <= 0) throw new Error("Initial investment must be positive.");
-      const change = b - a;
-      const percent = change / a * 100;
-      if (![change, percent].every(Number.isFinite)) throw new Error("Result exceeds the supported numeric range.");
-      desc = `ROI = ${round(percent, 2)} %`;
-    } else if (mode === "cagr") {
-      requireValues([a,b,c], ["initial value","final value","years"]);
-      if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative.");
-      const percent = b === 0 ? -100 : Math.expm1((Math.log(b) - Math.log(a)) / c) * 100;
-      if (!Number.isFinite(percent)) throw new Error("Result exceeds the supported numeric range.");
-      desc = `CAGR = ${round(percent, 2)} %`;
-    } else if (mode === "breakeven") {
-      requireValues([a,b,c], ["fixed cost","selling price","variable cost"]);
-      if (a < 0 || b <= 0 || c < 0 || b <= c) throw new Error("Fixed cost must be non-negative, variable cost cannot be negative, and selling price must exceed variable cost.");
-      desc = `Break-even = ${round(a / (b - c), 2)} units`;
-    } else if (mode === "tax") {
-      requireValues([a,b,c,d], ["income","first tax rate","threshold","second tax rate"]);
-      if (a < 0 || c < 0 || b < 0 || b > 100 || d < 0 || d > 100) throw new Error("Income and threshold must be non-negative; tax rates must be 0–100%.");
-      const income = a, rate = b/100, threshold = c, rate2 = d/100;
-      const tax = income <= threshold ? income * rate : threshold * rate + (income - threshold) * rate2;
-      desc = `Tax ≈ ${round(tax, 2)}  (net ${round(income - tax, 2)})`;
-    }
-    if (/(?:NaN|Infinity)/.test(desc) || !desc) throw new Error("Result exceeds the supported numeric range.");
-    $("roi-result").textContent = desc;
-    addLogEntry(`📊 ${desc}`);
-  } catch (err) { $("roi-result").textContent = "Error: " + err.message; }
+    let desc;
+    if(mode==="roi"){const x=window.ZerashFinancialAnalysis.roi(a,b);desc=`ROI = ${round(x.percent,2)} %`;}
+    else if(mode==="cagr"){const x=window.ZerashFinancialAnalysis.cagr(a,b,c);desc=`CAGR = ${round(x.percent,2)} %`;}
+    else if(mode==="breakeven"){const x=window.ZerashFinancialAnalysis.breakEven(a,b,c);desc=`Break-even = ${round(x.units,2)} units`;}
+    else {const x=window.ZerashFinancialAnalysis.illustrativeTax(a,b,c,d);desc=`Tax ≈ ${round(x.tax,2)}  (net ${round(x.net,2)})`;}
+    if(/(?:NaN|Infinity)/.test(desc))throw new Error("Result exceeds the supported numeric range.");
+    $("roi-result").textContent=desc;addLogEntry(`📊 ${desc}`);
+  }catch(error){$("roi-result").textContent="Error: "+error.message;}
 });
+
 // ============================================================
+// 12. ARCHITECTURAL// ============================================================
 // 12. ARCHITECTURAL
 // ============================================================
 const archHints = {
@@ -1001,104 +942,57 @@ $("arch-mode").addEventListener("change", e => $("arch-hint").textContent = arch
 $("arch-hint").textContent = archHints["pythag"];
 
 $("arch-btn").addEventListener("click", () => {
-  const mode = $("arch-mode").value;
-  const a = num("arch-a"), b = num("arch-b"), c = num("arch-c");
-  let desc;
+  const mode=$("arch-mode").value,a=num("arch-a"),b=num("arch-b"),rawC=num("arch-c");
   try {
-    if (mode === "pythag") {
-      requireValues([a,b], ["A","B"]);
-      if (a < 0 || b < 0) throw new Error("Lengths cannot be negative.");
-      desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))} (same length unit as inputs)`;
-    } else if (mode === "volume") {
-      requireValues([a,b,c], ["length","width","depth"]);
-      if ([a,b,c].some(v => v <= 0)) throw new Error("Dimensions must be greater than zero.");
-      desc = `Volume = ${a} × ${b} × ${c} = ${round(a*b*c, 4)} m³`;
-    } else if (mode === "stairs") {
-      requireValues([a,b], ["total rise","tread depth"]);
-      if (a <= 0 || b <= 0 || (Number.isFinite(c) && c <= 0)) throw new Error("Rise, tread depth and any supplied maximum riser must be positive.");
-      const maxRiser = Number.isFinite(c) ? c : 190;
-      const risers = Math.ceil(a / maxRiser);
-      const actual = a / risers;
-      const treads = Math.max(0, risers - 1);
-      const run = treads * b;
-      desc = `Risers: ${risers} @ ${round(actual,1)} mm; treads: ${treads} @ ${round(b,1)} mm; total horizontal run ≈ ${round(run,0)} mm (preliminary layout estimate only)`;
-      if (b < 250) desc += "\\n⚠️ Tread depth is below the calculator's 250 mm screening value; verify local requirements and the complete stair design.";
-    } else if (mode === "trapezoid") {
-      requireValues([a,b,c], ["side a","side b","height"]);
-      if ([a,b,c].some(v => v < 0)) throw new Error("Dimensions cannot be negative.");
-      desc = `Area = (${a}+${b})/2 × ${c} = ${round((a+b)/2*c, 4)} m²`;
-    } else if (mode === "circle-seg") {
-      requireValues([a,b], ["radius","angle"]);
-      if (a < 0 || b < 0 || b > 360) throw new Error("Radius must be non-negative and angle must be 0–360 degrees.");
-      const rad = b * Math.PI / 180;
-      desc = `Segment area = ${round(window.ZerashEngineeringAnalysis.architecture("circle-seg", a, b).value, 4)} m²`;
-    } else if (mode === "heron") {
-      requireValues([a,b,c], ["side a","side b","side c"]);
-      if ([a,b,c].some(v => v <= 0) || a+b <= c || a+c <= b || b+c <= a) throw new Error("Enter positive sides that satisfy the triangle inequality.");
-      const ss = (a + b + c) / 2;
-      desc = `Area = ${round(window.ZerashEngineeringAnalysis.architecture("heron", a, b, c).value, 4)} m²`;
-    } else if (mode === "rebar") {
-      requireValues([a,b], ["diameter","length"]);
-      if (a <= 0 || b < 0) throw new Error("Diameter must be positive and length cannot be negative.");
-      const wPerM = (a*a) / 162;
-      desc = `Rebar ⌀${a}mm: ${round(wPerM, 3)} kg/m × ${b}m = ${round(wPerM*b, 3)} kg`;
-    } else if (mode === "concrete") {
-      requireValues([a], ["volume"]);
-      if (a <= 0 || (Number.isFinite(b) && b !== 7)) throw new Error("This estimate uses a fixed 1:2:4 mix, so total ratio parts must be 7.");
-      // Approximate material quantities for a fixed 1:2:4 volumetric mix.
-      // Convert wet concrete volume to dry constituent volume using a conventional 1.54 factor.
-      const dryVolume = a * 1.54;
-      const cement = (dryVolume / 7) * 1440;
-      const sand = (dryVolume / 7) * 2 * 1600;
-      const agg = (dryVolume / 7) * 4 * 1500;
-      desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg\nEstimate only; verify mix design and material properties with the project engineer.`;
-    } else if (mode === "beam") {
-      requireValues([a,b,c], ["load","span","load type"]);
-      if (a < 0 || b <= 0 || ![1,2].includes(c)) throw new Error("Load must be non-negative, span positive, and load type must be 1 or 2.");
-      const beamEstimate = window.ZerashEngineeringAnalysis.architecture("beam",a,b,c);
-      desc = `Max moment M ≈ ${round(beamEstimate.value,3)} kN·m (preliminary estimate only; not a structural design, code check or safety approval)`;
-    } else {
-      throw new Error("Choose a supported architectural calculation.");
-    }
-    if (/(?:NaN|Infinity)/.test(desc)) throw new Error("Result exceeds the supported numeric range.");
-    $("arch-result").textContent = desc;
-    addLogEntry(`📐 ${desc.split("\n")[0]}`);
-  } catch (err) { $("arch-result").textContent = "Error: " + err.message; }
+    let x;
+    if(mode==="stairs")x=window.ZerashEngineeringAnalysis.architecture(mode,a,b,Number.isFinite(rawC)?rawC:190);
+    else if(mode==="concrete")x=window.ZerashEngineeringAnalysis.architecture(mode,a,Number.isFinite(b)?b:undefined);
+    else x=window.ZerashEngineeringAnalysis.architecture(mode,a,b,rawC);
+    let desc;
+    if(mode==="stairs"){
+      const d=x.details;desc=`Risers: ${d.risers} @ ${round(d.actualRiser,1)} mm; treads: ${d.treads} @ ${round(d.treadDepth,1)} mm; total horizontal run ≈ ${round(d.totalRun,0)} mm (preliminary layout estimate only)`;
+      if(d.treadDepth<250)desc+="\\n⚠️ Tread depth is below the calculator's 250 mm screening value; verify local requirements and the complete stair design.";
+    }else if(mode==="concrete"){
+      const d=x.details;desc=`For ${a} m³ concrete (1:2:4):\\nCement ≈ ${round(d.cement,0)} kg\\nSand ≈ ${round(d.sand,0)} kg\\nAggregate ≈ ${round(d.aggregate,0)} kg\\nEstimate only; verify mix design and material properties with the project engineer.`;
+    }else if(mode==="beam")desc=`Max moment M ≈ ${round(x.value,3)} kN·m (preliminary estimate only; not a structural design, code check or safety approval)`;
+    else if(mode==="pythag")desc=`C = √(${a}² + ${b}²) = ${round(x.value)} (same length unit as inputs)`;
+    else if(mode==="volume")desc=`Volume = ${a} × ${b} × ${rawC} = ${round(x.value,4)} m³`;
+    else if(mode==="trapezoid")desc=`Area = (${a}+${b})/2 × ${rawC} = ${round(x.value,4)} m²`;
+    else if(mode==="circle-seg")desc=`Segment area = ${round(x.value,4)} m²`;
+    else if(mode==="heron")desc=`Area = ${round(x.value,4)} m²`;
+    else if(mode==="rebar")desc=`Rebar ⌀${a}mm: ${round((a*a)/162,3)} kg/m × ${b}m = ${round(x.value,3)} kg`;
+    if(/(?:NaN|Infinity)/.test(desc))throw new Error("Result exceeds the supported numeric range.");
+    $("arch-result").textContent=desc;addLogEntry(`📐 ${desc.split("\\n")[0]}`);
+  }catch(error){$("arch-result").textContent="Error: "+error.message;}
 });
+
 // ============================================================
+// 13. ROOF PITCH// ============================================================
 // 13. ROOF PITCH
 // ============================================================
 $("roof-btn").addEventListener("click", () => {
-  const rise = num("roof-rise"), run = num("roof-run");
-  if (![rise,run].every(Number.isFinite) || rise < 0 || run <= 0) return $("roof-result").textContent = "Enter a non-negative rise and a positive run.";
-  const angle = Math.atan(rise / run) * 180 / Math.PI;
-  const slope = (rise / run) * 100;
-  const rafter = Math.hypot(rise, run);
-  if (![angle, slope, rafter].every(Number.isFinite)) return $("roof-result").textContent = "Result exceeds the supported numeric range.";
-  const out = `Pitch = ${round(angle,2)}°  |  Slope = ${round(slope,2)}%  |  Rafter length = ${round(rafter,4)}`;
-  $("roof-result").textContent = out;
-  addLogEntry(`🏠 ${out}`);
+  try {
+    const x=window.ZerashEngineeringAnalysis.roof(num("roof-rise"),num("roof-run"));
+    const out=`Pitch = ${round(x.angle,2)}°  |  Slope = ${round(x.slope,2)}%  |  Rafter length = ${round(x.rafter,4)} (same unit as inputs)`;
+    $("roof-result").textContent=out;addLogEntry(`🏠 ${out}`);
+  }catch(error){$("roof-result").textContent="Error: "+error.message;}
 });
 
 // ============================================================
+// 14. ESTIMATOR// ============================================================
 // 14. ESTIMATOR
 // ============================================================
 $("est-btn").addEventListener("click", () => {
-  const L = num("est-len"), W = num("est-wid"), C = num("est-cov");
-  const coats = $("est-coats").value.trim() === "" ? 2 : num("est-coats");
-  if (![L,W,C,coats].every(Number.isFinite) || L <= 0 || W <= 0 || C <= 0 || coats <= 0 || !Number.isInteger(coats) || coats > 100)
-    return $("est-result").textContent = "Enter positive dimensions and coverage, and 1–100 whole coats.";
-  const area = L * W, total = area * coats, units = Math.ceil(total / C);
-  if (![area, total, units].every(Number.isFinite)) {
-    $("est-result").textContent = "Estimate exceeds the supported numeric range.";
-    return;
-  }
-  const out = `Area = ${round(area,2)} m² × ${coats} coat(s) = ${round(total,2)} m² → ${units} unit(s) needed`;
-  $("est-result").textContent = out;
-  addLogEntry(`🎨 ${out}`);
+  const coats=$("est-coats").value.trim()===""?2:num("est-coats");
+  try {
+    const x=window.ZerashMathCore.surfaceEstimator(num("est-len"),num("est-wid"),num("est-cov"),coats);
+    const out=`Area = ${round(x.area,2)} m² × ${coats} coat(s) = ${round(x.totalArea,2)} m² → ${x.units} unit(s) needed`;
+    $("est-result").textContent=out;addLogEntry(`🎨 ${out}`);
+  }catch(error){$("est-result").textContent="Error: "+error.message;}
 });
 
 // ============================================================
+// 15. RANDOM// ============================================================
 // 15. RANDOM / PASSWORD / DICE
 // ============================================================
 $("rnd-btn").addEventListener("click", () => {
@@ -1245,17 +1139,14 @@ $("tm-start").addEventListener("click", () => {
 // 18. FUEL
 // ============================================================
 $("fuel-btn").addEventListener("click", () => {
-  const d = num("fuel-dist"), e = num("fuel-eff"), p = num("fuel-price");
-  if (![d,e,p].every(Number.isFinite) || d < 0 || e <= 0 || p < 0)
-    return $("fuel-result").textContent = "Enter non-negative distance and price, and positive fuel efficiency.";
-  const liters = d / e, cost = liters * p;
-  if (![liters, cost].every(Number.isFinite)) return $("fuel-result").textContent = "Fuel estimate exceeds the supported numeric range.";
-  const out = `Fuel needed: ${round(liters,2)} L  →  Cost: ${round(cost,2)}`;
-  $("fuel-result").textContent = out;
-  addLogEntry(`⛽ ${out}`);
+  try {
+    const x=window.ZerashMathCore.fuel(num("fuel-dist"),num("fuel-eff"),num("fuel-price"));
+    const out=`Fuel needed: ${round(x.litres,2)} L  →  Cost: ${round(x.cost,2)}`;
+    $("fuel-result").textContent=out;addLogEntry(`⛽ ${out}`);
+  }catch(error){$("fuel-result").textContent="Error: "+error.message;}
 });
 
-function generateRealQR() {
+function generateRealQR()function generateRealQR() {
   const canvas = $("qr-canvas");
   const payload = buildQRPayload();
   const size = parseInt($("qr-size").value, 10) || 256;
