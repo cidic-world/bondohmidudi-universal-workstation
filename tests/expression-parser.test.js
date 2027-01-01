@@ -63,3 +63,23 @@ test("rejects overflow in intermediate operations and unit conversions", () => {
   assert.throws(() => evaluate("tan(90)"), /undefined/i);
   assert.throws(() => evaluate("tan(270)"), /undefined/i);
 });
+
+test("unit addition and subtraction require compatible physical dimensions",()=>{
+ assert.equal(evaluate("1km+50cm"),1000.5);
+ assert.equal(evaluate("2kg+500g"),2.5);
+ assert.throws(()=>evaluate("1km+1kg"),/incompatible units/);
+ assert.throws(()=>evaluate("1m-1kg"),/incompatible units/);
+});
+test("unit multiplication division and integer powers preserve dimensional validity",()=>{
+ assert.equal(evaluate("1km/500m"),2);
+ assert.equal(evaluate("(2m)^2"),4);
+ assert.equal(evaluate("1km*1kg+500m*1kg"),1500000);
+ assert.throws(()=>evaluate("(4m)^0.5"),/whole-number exponent/);
+ assert.throws(()=>evaluate("sqrt(4m)"),/dimensionless/);
+});
+test("unit suffix parsing preserves the gravity constant and mixed-scale conversions",()=>{
+ assert.equal(evaluate("g"),9.80665);
+ assert.equal(evaluate("2*g"),2*9.80665);
+ assert.equal(evaluate("10g"),0.01);
+ assert.equal(evaluate("1km+500m"),1500);
+});
