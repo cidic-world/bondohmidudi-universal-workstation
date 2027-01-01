@@ -1,0 +1,39 @@
+# Zerash Advertising Dashboard — activation
+
+Dashboard: `/ads-admin.html`
+
+## Security model
+
+The dashboard uses the existing Firebase Authentication project and Firestore. Signing up for an ordinary Zerash account does **not** grant dashboard access. A user must sign in with a verified Firebase email and have an administrator approval document at `admins/{Firebase Auth UID}` with `enabled: true`.
+
+Firestore rules enforce the same check on every campaign and quotation operation. Hiding the dashboard in the browser is not the security boundary.
+
+## One-time Firebase Console setup (required before dashboard use)
+
+1. Open Firebase Console for project `zerash-universal-workstation`.
+2. Enable Cloud Firestore and create the database in production mode if it does not exist.
+3. In Firestore Rules, publish the exact contents of `firestore.rules` from this repository.
+4. In Firebase Authentication → Users, create or identify the owner account. Require that its email is verified.
+5. Copy the account's Firebase **UID** from the Authentication users table.
+6. In Firestore Data, create collection `admins`, then create a document whose document ID is exactly that UID.
+7. Add a boolean field `enabled` with value `true`. Do not create this document from the browser dashboard.
+8. Sign in at `https://zerashcalculator.store/ads-admin.html`.
+
+To approve another administrator, create their Firebase Authentication account, verify their email, then manually create `admins/{their UID}` with `enabled: true`. To revoke access, delete that admin document or set `enabled: false`.
+
+## Dashboard capabilities
+
+- Create, edit, schedule, pause, activate and archive direct advertising campaigns.
+- Set advertiser, headline, description, HTTPS destination, image, CTA and homepage/workstation placements.
+- Create and track advertising quotations in KES.
+- Edit quotation status and terms.
+- View local browser counters separately from Google AdSense reporting.
+
+## Important notes
+
+- Google AdSense remains unchanged and is not controlled by this dashboard.
+- Direct ads are served only when an AdSense slot reports `data-ad-status="unfilled"`.
+- The current local direct-ad counters are browser-local diagnostics, not central billing-grade analytics. Google revenue and official impressions/clicks remain in AdSense.
+- Do not store payment card details, passwords, service-account keys or other secrets in campaign or quotation documents.
+- Approve only suitable, lawful, age-appropriate advertiser campaigns. Review the destination and creative before activating.
+- Firebase Console administrator approval and Firestore Rules publication are mandatory. Until these are completed, dashboard access and data operations remain denied.
