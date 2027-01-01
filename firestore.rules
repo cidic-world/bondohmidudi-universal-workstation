@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function approvedAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    // Admin records can only be read by their own signed-in account.
+    // No browser client may create, edit, or delete administrator approvals.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Active campaigns are publicly readable by the ad renderer.
+    // Only approved admins may create, modify, or remove campaign records.
+    match /adCampaigns/{campaignId} {
+      allow read: if approvedAdmin() || (resource.data.status == 'active');
+      allow create, update, delete: if approvedAdmin();
+    }
+
+    // Quotations and commercial details are private to approved admins.
+    match /adQuotes/{quoteId} {
+      allow read, create, update, delete: if approvedAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
