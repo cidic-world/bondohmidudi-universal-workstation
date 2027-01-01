@@ -68,3 +68,14 @@ test("signed Ohm-law inputs remain supported by the declared convention",()=>{
  assert.equal(e.electrical("voltage",-2,5).value,-10);
  assert.equal(e.electrical("power",-12,2).value,-24);
 });
+
+test("stair estimate counts treads as one fewer than risers",()=>{
+ const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","script.js"),"utf8");
+ assert.match(source,/const treads = Math\.max\(0, risers - 1\)/);
+ assert.match(source,/const run = treads \* b/);
+});
+test("concrete 1:2:4 estimate cannot silently change its seven-part denominator",()=>{
+ const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","script.js"),"utf8");
+ assert.match(source,/fixed 1:2:4 mix, so total ratio parts must be 7/);
+ assert.match(source,/const cement = \(dryVolume \/ 7\) \* 1440/);
+});
