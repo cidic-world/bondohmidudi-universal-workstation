@@ -7,5 +7,12 @@
   "vars": {
     "ALLOWED_ORIGINS": "https://zerashcalculator.store,https://cidic-world.github.io",
     "ENABLE_GOOGLE_SEARCH": "false"
-  }
+  },
+  "ratelimits": [
+    {
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "731905",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ]
 }
