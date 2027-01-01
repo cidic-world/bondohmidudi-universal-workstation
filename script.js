@@ -2297,9 +2297,13 @@ x + 2y - 3z = -4"></textarea>
         return;
       }
 
-      const parseMat = (raw) => raw.split(";").map(row =>
-        row.split(",").map(cell => cell.trim()).filter(Boolean)
-      );
+      const parseMat = (raw) => {
+        const rows=raw.split(";").map(row=>row.split(",").map(cell=>cell.trim()));
+        if(!rows.length||!rows[0].length||rows.some(row=>row.length!==rows[0].length||row.some(cell=>!cell))) {
+          throw new Error("Matrix must be rectangular and every entry must be non-empty.");
+        }
+        return rows;
+      };
 
       try {
         const A = parseMat(aRaw);
