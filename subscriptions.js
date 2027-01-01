@@ -17,12 +17,13 @@ import { PAYMENTS_API_BASE, paymentsApiConfigured } from "./payments-config.js";
   const statusBadge = $("membership-status");
   let currentUser = null;
   let busy = false;
+  let previewPlan = null;
 
   function say(text, kind = "info") {
     message.textContent = text;
     statusBadge.textContent = kind === "success" ? "Subscription active" :
       kind === "pending" ? "Payment pending" :
-      kind === "error" ? "Action required" : "Sandbox checkout";
+      kind === "error" ? "Action required" : "Preview mode";
     statusBadge.style.borderColor = kind === "success" ? "rgba(70,230,170,.45)" : "";
     statusBadge.style.color = kind === "success" ? "#a8ffe1" : "";
   }
@@ -38,10 +39,10 @@ import { PAYMENTS_API_BASE, paymentsApiConfigured } from "./payments-config.js";
     $("current-price").textContent = info.price;
     $("current-status").textContent = state || "Not subscribed";
     buttons.forEach(button => {
-      const selected = button.dataset.selectPlan === plan && state === "Active";
-      button.textContent = button.dataset.selectPlan === "free"
-        ? (plan === "free" ? "Current plan" : "Continue with Free")
-        : (selected ? "Current plan" : "Choose " + plans[button.dataset.selectPlan].name);
+      const buttonPlan = button.dataset.selectPlan;
+      const selected = buttonPlan === previewPlan;
+      const isCurrent = buttonPlan === plan && state === "Active";
+      button.textContent = selected ? "Preview selected" : (isCurrent ? "Current membership" : "Preview " + plans[buttonPlan].name);
       button.setAttribute("aria-pressed", String(selected));
     });
     if (end) {
@@ -94,42 +95,17 @@ import { PAYMENTS_API_BASE, paymentsApiConfigured } from "./payments-config.js";
     return false;
   }
 
-  async function choosePlan(plan) {
-    if (busy) return;
-    if (plan === "free") {
-      render("free", "Not subscribed");
-      say("Free access selected. Any existing paid subscription remains active until its expiry.");
-      return;
-    }
-    if (!currentUser) {
-      say("Please sign in with your verified Zerash account, then return here to choose a plan.", "error");
-      return;
-    }
-    if (!paymentsApiConfigured) {
-      say("The checkout interface is ready, but the sandbox Worker URL still needs to be added to payments-config.js after the Worker is deployed.", "error");
-      return;
-    }
-    const phoneNumber = window.prompt("Enter the Kenyan M-Pesa number for this sandbox test (e.g. 0712345678):");
-    if (phoneNumber === null) return;
-    if (!phoneNumber.trim()) {
-      say("Enter a phone number to continue.", "error");
-      return;
-    }
-    setBusy(true);
-    say("Requesting a sandbox payment prompt. No plan is activated at this stage.", "pending");
-    try {
-      const result = await api("/api/checkout", {
-        method: "POST",
-        body: JSON.stringify({ plan, phoneNumber: phoneNumber.trim() })
-      });
-      if (result.status !== "awaiting_confirmation") throw new Error(result.message || "The sandbox checkout did not start.");
-      say("Sandbox prompt requested. Complete the test transaction in the Daraja sandbox, then wait for confirmation.", "pending");
-      await waitForActivation();
-    } catch (error) {
-      say(error.message || "Checkout could not be completed.", "error");
-    } finally {
-      setBusy(false);
-    }
+  function choosePlan(plan) {
+    if (!plans[plan]) return;
+    previewPlan = plan;
+    buttons.forEach(button => {
+      const selected = button.dataset.selectPlan === previewPlan;
+      button.setAttribute("aria-pressed", String(selected));
+      button.textContent = selected ? "Preview selected" : "Preview " + plans[button.dataset.selectPlan].name;
+    });
+    const preview = $("plan-preview-selection");
+    if (preview) preview.textContent = plans[plan].name + " selected for preview only. Your actual membership and feature access have not changed. No checkout or payment has been started.";
+    say(plans[plan].name + " preview selected. This does not activate paid access or change your account.");
   }
 
   buttons.forEach(button => button.addEventListener("click", () => choosePlan(button.dataset.selectPlan)));
