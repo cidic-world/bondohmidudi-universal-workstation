@@ -342,6 +342,21 @@ async function getAccountDashboard(request, env, user) {
     professional: { name: "Professional", price: "$8 / month", apiRequestsPer30Days: 50000, requestsPerMinute: 300, developerDashboard: true, apiKeyManagement: true, webhookAutomation: true }
   };
   const selected = catalog[plan];
+  let usage = { metered: false, requestsUsed: null, allowance: selected.apiRequestsPer30Days, window: "rolling 30 days", reason: "API request metering is not available from the shared database." };
+  try {
+    const usageRow = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM api_usage WHERE firebase_uid = ? AND created_at >= ?"
+    ).bind(user.uid, now - 30 * 86400).first();
+    usage = {
+      metered: true,
+      requestsUsed: Number(usageRow?.total || 0),
+      allowance: selected.apiRequestsPer30Days,
+      window: "rolling 30 days",
+      reason: "Usage is counted from the API platform's server-written request records."
+    };
+  } catch (error) {
+    console.error("API usage meter unavailable:", error.message);
+  }
   return json({
     account: { email: user.email, emailVerified: true },
     membership: {
@@ -358,7 +373,7 @@ async function getAccountDashboard(request, env, user) {
       apiKeyManagement: selected.apiKeyManagement,
       webhookAutomation: selected.webhookAutomation
     },
-    usage: { metered: false, requestsUsed: null, allowance: selected.apiRequestsPer30Days, window: "rolling 30 days", reason: "API request metering is not connected to this Worker yet." },
+    usage,
     catalog,
     serverTime: now
   }, 200, request.headers.get("Origin"));
