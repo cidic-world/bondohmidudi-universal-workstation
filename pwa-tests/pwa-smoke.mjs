@@ -131,6 +131,17 @@ try{
  await page.locator("#fin-n").fill("12");
  await page.locator("#fin-btn").click();
  if(!/88\.85/.test(await page.locator("#fin-result").textContent()))throw new Error("Amortization payment reference case failed.");
+  const schedule=await page.locator("#amort-table tr").evaluateAll(rows=>rows.slice(1).map(row=>Array.from(row.querySelectorAll("td")).map(cell=>Number(cell.textContent.replace(/,/g,"")))));
+  const principalTotal=schedule.reduce((sum,row)=>sum+row[2],0);
+  const interestTotal=schedule.reduce((sum,row)=>sum+row[1],0);
+  if(Math.abs(principalTotal-1000)>0.001||Math.abs(interestTotal-66.18)>0.02||schedule.at(-1)[3]!==0)throw new Error("Displayed amortization schedule does not reconcile to principal, interest and zero closing balance.");
+  await page.selectOption("#fin-mode","fire");
+  await page.locator("#fin-p").fill("0");await page.locator("#fin-r").fill("0");await page.locator("#fin-n").fill("10");await page.locator("#fin-t").fill("12000");
+  await page.locator("#fin-btn").click();
+  if(!/Reached target in 1200 months/.test(await page.locator("#fin-result").textContent()))throw new Error("FIRE 100-year boundary was incorrectly reported as unreachable.");
+  await page.locator("#fin-p").fill("100");await page.locator("#fin-n").fill("0");await page.locator("#fin-t").fill("101");
+  await page.locator("#fin-btn").click();
+  if(!/Target not reached within 100 years/.test(await page.locator("#fin-result").textContent()))throw new Error("Unreachable FIRE target was incorrectly reported as reached.");
  await page.selectOption("#module-select","roi");
  await page.selectOption("#roi-mode","cagr");
  await page.locator("#roi-a").fill("100");
