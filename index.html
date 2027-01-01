@@ -46,6 +46,7 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 {"@context":"https://schema.org","@type":"WebApplication","name":"Zerash Universal Calculator","url":"https://zerashcalculator.store/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","description":"Use Zerash Universal Calculator for everyday maths, scientific calculations, finance, statistics, unit conversions and more in one online workstation.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
 </script>
   <meta name="google-site-verification" content="HHciZV2YSn1Q2Xhk5HIRLGbuO6ux5OIPMPuyyKEVXEw">
+  <link rel="stylesheet" href="/zerash-ads.css">
 </head>
 <body>
 <div id="intro" aria-label="Zerash introduction"><img src="assets/zerash-logo.svg" alt="Zerash logo"></div>
@@ -58,7 +59,7 @@ h1{font-size:clamp(2.5rem,6vw,5.2rem);line-height:1.04;letter-spacing:-2.5px;mar
 <div class="actions"><a class="btn primary" href="workstation.html">Open Workstation&nbsp; →</a><a class="btn secondary" href="#features">Discover what’s inside</a><a class="btn secondary" href="plans.html">View Plans</a><a class="btn secondary" href="api-platform.html">Developer API</a><a class="btn secondary" href="https://zerash-marketpulse.pages.dev/">Explore MarketPulse&nbsp; ↗</a><a class="btn secondary" href="login.html">Sign In</a></div>
 </section>
 
-<section class="page ad-placement ad-slot-frame" aria-label="Advertisement">
+<section class="page ad-placement ad-slot-frame" data-zerash-placement="homepage-banner" aria-label="Advertisement">
   <span class="ad-slot-label">Advertisement</span>
   <ins class="adsbygoogle"
        style="display:block;min-height:100px"
@@ -100,5 +101,6 @@ document.getElementById('year').textContent=new Date().getFullYear();
 </script>
 <script defer src="/pwa-register.js"></script>
 <script defer src="/analytics-consent.js"></script>
+  <script src="/zerash-ads.js" defer></script>
 </body>
 </html>
