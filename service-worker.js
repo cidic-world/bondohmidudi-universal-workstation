@@ -70,7 +70,7 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET") return;
-  if (TRUSTED_SCRIPT_CDN.has(url.hostname) && /\\.(?:js|css)(?:$|\\?)/i.test(url.pathname + url.search)) {
+  if (TRUSTED_SCRIPT_CDN.has(url.hostname) && /\.(?:js|css)(?:$|\?)/i.test(url.pathname + url.search)) {
     event.respondWith(caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(request);
       if (cached) return cached;
