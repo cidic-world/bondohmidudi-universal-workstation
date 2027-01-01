@@ -30,12 +30,14 @@
     if (!c || c.status !== "active" || !c.id || !c.title || !c.destinationUrl) return false;
     if (blockedTerms.test([c.title, c.description, c.advertiser, c.destinationUrl].join(" "))) return false;
     const destination = safeUrl(c.destinationUrl);
-    const image = c.imageUrl ? safeUrl(c.imageUrl) : null;
-    if (!destination || (c.imageUrl && !image)) return false;
+    const mediaSource = c.mediaUrl || c.imageUrl || "";
+    const media = mediaSource ? safeUrl(mediaSource) : null;
+    if (!destination || (mediaSource && !media)) return false;
+    const mediaType = c.mediaType || (/\\.(mp4|webm|ogv|ogg)(?:$|[?#])/i.test(mediaSource) ? "video" : "image");
     const now = Date.now();
     if (c.startsAt && now < Date.parse(c.startsAt)) return false;
     if (c.endsAt && now > Date.parse(c.endsAt)) return false;
-    return { ...c, destination, image };
+    return { ...c, destination, media, mediaType };
   }
   function renderFallback(frame, campaign) {
     if (frame.querySelector(".zerash-direct-ad")) return;
@@ -45,12 +47,26 @@
     link.target = "_blank";
     link.rel = "sponsored noopener noreferrer";
     link.setAttribute("aria-label", "Sponsored by " + (campaign.advertiser || "Zerash partner") + ": " + campaign.title);
-    if (campaign.image) {
-      const img = document.createElement("img");
-      img.src = campaign.image;
-      img.alt = campaign.imageAlt || campaign.title;
-      img.loading = "lazy";
-      link.appendChild(img);
+    if (campaign.media) {
+      if (campaign.mediaType === "video") {
+        const video = document.createElement("video");
+        video.src = campaign.media;
+        video.muted = true;
+        video.loop = true;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.preload = "metadata";
+        video.setAttribute("aria-label", campaign.imageAlt || campaign.title);
+        video.addEventListener("error", () => { video.remove(); }, { once: true });
+        link.appendChild(video);
+      } else {
+        const img = document.createElement("img");
+        img.src = campaign.media;
+        img.alt = campaign.imageAlt || campaign.title;
+        img.loading = "lazy";
+        img.addEventListener("error", () => { img.remove(); }, { once: true });
+        link.appendChild(img);
+      }
     }
     const copy = document.createElement("span");
     copy.className = "zerash-direct-ad-copy";
