@@ -17,7 +17,7 @@
       case "rc": if(a<=0||b<=0)throw new RangeError("Resistance and capacitance must be positive.");value=a*b;unit="s";formula="τ = R × C";assumptions="First-order series RC model; one time constant reaches about 63.2% of the final step response.";break;
       default:throw new Error("Unsupported electrical mode.");
     }
-    finite(value,"Result");return {value,unit,formula,assumptions,...(details?{details}:{})};
+    finite(value,"Result");return {value,unit,formula,assumptions};
   }
   function roof(rise,run){[rise,run].forEach((v,i)=>check(v,i?"Run":"Rise"));if(rise<0||run<=0)throw new RangeError("Rise must be non-negative and run positive.");const ratio=rise/run,angle=Math.atan2(rise,run)*180/Math.PI,slope=ratio*100,rafter=Math.hypot(rise,run);[angle,slope,rafter].forEach(v=>finite(v,"Roof result"));return {angle,slope,rafter,formula:"θ = atan(rise/run); slope = rise/run × 100; rafter = √(rise² + run²)",assumptions:"Rise and horizontal run must use the same length unit. Rafter length excludes overhang, ridge/seat cuts and construction allowances."};}
   function architecture(mode,a,b,c){
@@ -48,7 +48,7 @@
       }
       default:throw new Error("Unsupported architecture mode.");
     }
-    finite(value,"Result");return {value,unit,formula,assumptions};
+    finite(value,"Result");return {value,unit,formula,assumptions,...(details?{details}:{})};
   }
   root.ZerashEngineeringAnalysis=Object.freeze({electrical,roof,architecture});
 })(typeof window!=="undefined"?window:globalThis);
