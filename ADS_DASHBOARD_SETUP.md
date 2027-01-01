@@ -13,18 +13,20 @@ Firestore rules enforce the same check on every campaign and quotation operation
 1. Open Firebase Console for project `zerash-universal-workstation`.
 2. Enable Cloud Firestore and create the database in production mode if it does not exist.
 3. In Firestore Rules, publish the exact contents of `firestore.rules` from this repository.
-4. In Firebase Authentication → Users, create or identify the owner account. Require that its email is verified.
-5. Copy the account's Firebase **UID** from the Authentication users table.
-6. In Firestore Data, create collection `admins`, then create a document whose document ID is exactly that UID.
-7. Add a boolean field `enabled` with value `true`. Do not create this document from the browser dashboard.
-8. Sign in at `https://zerashcalculator.store/ads-admin.html`.
+4. In Firebase Storage, enable the default bucket. Publish the exact contents of storage.rules from this repository under Storage → Rules. This allows public reads of campaign creative files and restricts uploads/deletes to verified, explicitly approved admins.
+5. In Firebase Authentication → Users, create or identify the owner account. Require that its email is verified.
+6. Copy the account's Firebase **UID** from the Authentication users table.
+7. In Firestore Data, create collection `admins`, then create a document whose document ID is exactly that UID.
+8. Add a boolean field `enabled` with value `true`. Do not create this document from the browser dashboard.
+9. Sign in at `https://zerashcalculator.store/ads-admin.html`.
 
 To approve another administrator, create their Firebase Authentication account, verify their email, then manually create `admins/{their UID}` with `enabled: true`. To revoke access, delete that admin document or set `enabled: false`.
 
 ## Dashboard capabilities
 
 - Create, edit, schedule, pause, activate and archive direct advertising campaigns.
-- Set advertiser, headline, description, HTTPS destination, image, CTA and homepage/workstation placements.
+- Set advertiser, headline, description, HTTPS destination, image or video creative, CTA and homepage/workstation placements.
+- Use a direct HTTPS media URL or upload JPG, PNG, WEBP, GIF, MP4, WEBM or OGG files from the dashboard. Upload limits: 8 MB per image and 50 MB per video.
 - Create and track advertising quotations in KES.
 - Edit quotation status and terms.
 - View local browser counters separately from Google AdSense reporting.
