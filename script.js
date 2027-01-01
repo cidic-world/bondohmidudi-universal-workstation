@@ -534,7 +534,7 @@ $("bit-btn").addEventListener("click", () => {
 // 7. CURRENCY
 // ============================================================
 let currencyRequestId = 0;
-const MAX_CACHED_RATE_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_CACHED_RATE_AGE_MS = 48 * 60 * 60 * 1000;
 $("convert-btn").addEventListener("click", () => {
   const requestId = ++currencyRequestId;
   const amount = num("currency-amount");
@@ -553,9 +553,17 @@ $("convert-btn").addEventListener("click", () => {
       if (!Number.isFinite(out)) throw new Error("Converted amount exceeds the supported numeric range.");
       const fetchedAt = Date.now();
       if (requestId !== currencyRequestId) return;
-      box.textContent = `${out.toFixed(2)} ${to} · indicative rate · checked ${new Date(fetchedAt).toLocaleString()}`;
+      const providerUpdatedAt = Date.parse(d.time_last_update_utc || "");
+      const updateLabel = Number.isFinite(providerUpdatedAt)
+        ? `provider update ${new Date(providerUpdatedAt).toLocaleString()}`
+        : "provider update time unavailable";
+      box.textContent = `${out.toFixed(2)} ${to} · indicative rate · ${updateLabel}`;
       addLogEntry(`💱 ${amount} ${from} = ${out.toFixed(2)} ${to}`);
-      localStorage.setItem("rate_" + dir, JSON.stringify({ rate, fetchedAt, providerUpdated: d.time_last_update_utc || null }));
+      if (Number.isFinite(providerUpdatedAt)) {
+        localStorage.setItem("rate_" + dir, JSON.stringify({ rate, fetchedAt, providerUpdatedAt }));
+      } else {
+        localStorage.removeItem("rate_" + dir);
+      }
     })
     .catch(err => {
       if (requestId !== currencyRequestId) return;
@@ -563,15 +571,15 @@ $("convert-btn").addEventListener("click", () => {
       let cached = null;
       try { cached = raw ? JSON.parse(raw) : null; } catch { cached = null; }
       const rate = Number(cached && cached.rate);
-      const cachedAt = Number(cached && cached.fetchedAt);
-      const ageMs = Date.now() - cachedAt;
-      const cacheValid = Number.isFinite(rate) && rate > 0 && Number.isFinite(cachedAt) &&
-        cachedAt > 0 && ageMs >= 0 && ageMs <= MAX_CACHED_RATE_AGE_MS;
+      const providerUpdatedAt = Number(cached && cached.providerUpdatedAt);
+      const ageMs = Date.now() - providerUpdatedAt;
+      const cacheValid = Number.isFinite(rate) && rate > 0 && Number.isFinite(providerUpdatedAt) &&
+        providerUpdatedAt > 0 && ageMs >= 0 && ageMs <= MAX_CACHED_RATE_AGE_MS;
       if (cacheValid) {
-        box.textContent = `${(amount * rate).toFixed(2)} ${to} · cached indicative rate, ${Math.floor(ageMs / 60000)} min old · live refresh failed`;
+        box.textContent = `${(amount * rate).toFixed(2)} ${to} · cached indicative rate, provider updated ${Math.floor(ageMs / 60000)} min ago · live refresh failed`;
       } else {
         box.textContent = "Live rate unavailable: " + err.message +
-          (cached ? ". Cached rate is missing a valid timestamp or is older than 24 hours, so it was not used." : ". No cached rate is available.");
+          (cached ? ". Cached rate has no valid provider update time or is older than 48 hours, so it was not used." : ". No cached rate is available.");
       }
     });
 });
