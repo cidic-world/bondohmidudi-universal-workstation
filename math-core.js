@@ -90,13 +90,15 @@
     const range = max - min;
     const variance = Math.max(0, m2 / values.length);
     const standardDeviation = Math.sqrt(variance);
+    const sampleVariance = values.length > 1 ? Math.max(0, m2 / (values.length - 1)) : null;
+    const sampleStandardDeviation = sampleVariance === null ? null : Math.sqrt(sampleVariance);
 
-    if (![median, range, variance, standardDeviation].every(Number.isFinite)) {
+    if (![median, range, variance, standardDeviation, ...(sampleVariance === null ? [] : [sampleVariance, sampleStandardDeviation])].every(Number.isFinite)) {
       throw new RangeError("Dataset exceeds the supported numeric range.");
     }
     return Object.freeze({
       count: values.length, sum, mean, median, mode,
-      variance, standardDeviation, min, max, range
+      variance, standardDeviation, sampleVariance, sampleStandardDeviation, min, max, range
     });
   }
 
