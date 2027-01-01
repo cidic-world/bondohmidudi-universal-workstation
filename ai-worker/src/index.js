@@ -111,11 +111,51 @@ export default {
     if (!originAllowed) return response({ error: "Origin not allowed. Configure ALLOWED_ORIGINS for your calculator website." }, 403, "");
 
     if (!env.GEMINI_API_KEY) return response({ error: "AI service is not configured on the server." }, 503, origin);
+    if (!/^application\\/json(?:;|$)/i.test(request.headers.get("content-type") || "")) {
+      return response({ error: "Content-Type must be application/json." }, 415, origin);
+    }
     const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > MAX_BODY_BYTES) return response({ error: "Request is too large." }, 413, origin);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return response({ error: "Request is too large." }, 413, origin);
+    }
+
+    if (env.AI_RATE_LIMITER) {
+      const clientKey = request.headers.get("cf-connecting-ip") || "unknown-client";
+      try {
+        const { success } = await env.AI_RATE_LIMITER.limit({ key: `zerash-ai:${clientKey}` });
+        if (!success) return response({ error: "AI request limit reached. Please wait before trying again." }, 429, origin);
+      } catch (error) {
+        console.error("AI rate limiter unavailable:", String(error?.message || error));
+        return response({ error: "AI request protection is temporarily unavailable. Please try again later." }, 503, origin);
+      }
+    }
+
+    let rawBody = "";
+    try {
+      const reader = request.body?.getReader();
+      if (!reader) return response({ error: "Request body is required." }, 400, origin);
+      const decoder = new TextDecoder();
+      let bytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > MAX_BODY_BYTES) {
+          await reader.cancel();
+          return response({ error: "Request is too large." }, 413, origin);
+        }
+        rawBody += decoder.decode(value, { stream: true });
+      }
+      rawBody += decoder.decode();
+    } catch {
+      return response({ error: "Could not read request body." }, 400, origin);
+    }
 
     let body;
-    try { body = await request.json(); } catch { return response({ error: "Send a valid JSON request." }, 400, origin); }
+    try { body = JSON.parse(rawBody); } catch { return response({ error: "Send a valid JSON request." }, 400, origin); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return response({ error: "JSON body must be an object." }, 400, origin);
+    }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) return response({ error: "Please enter a calculation question." }, 400, origin);
     if (prompt.length > MAX_PROMPT_CHARS) return response({ error: "Question is too long. Keep it under 1,200 characters." }, 413, origin);
