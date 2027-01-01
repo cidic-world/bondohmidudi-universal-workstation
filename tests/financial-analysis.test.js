@@ -50,3 +50,25 @@ test("illustrative tax output remains finite for extreme inputs",()=>{
  assert.ok(Number.isFinite(x.tax));
  assert.ok(Number.isFinite(x.net));
 });
+
+test("FIRE projection handles immediate target and exact 100-year boundary",()=>{
+ const immediate=f.fire(10000,0,0,10000);
+ assert.equal(immediate.reached,true);assert.equal(immediate.months,0);
+ const exact=f.fire(0,0,10,12000,1200);
+ assert.equal(exact.reached,true);assert.equal(exact.months,1200);assert.equal(exact.projectedBalance,12000);
+});
+test("FIRE projection matches independently calculated monthly compounding",()=>{
+ const x=f.fire(1000,0.01,100,10000);
+ let expected=1000,months=0;
+ while(expected<10000&&months<1200){expected=expected*1.01+100;months++;}
+ assert.equal(x.reached,true);assert.equal(x.months,months);
+ assert.ok(Math.abs(x.projectedBalance-expected)<1e-8);
+});
+test("FIRE projection reports unreachable target and rejects invalid boundaries",()=>{
+ const x=f.fire(100,0,0,101);
+ assert.equal(x.reached,false);assert.equal(x.months,1200);
+ assert.throws(()=>f.fire(-1,0,0,100));
+ assert.throws(()=>f.fire(0,-1,0,100));
+ assert.throws(()=>f.fire(0,0,-1,100));
+ assert.throws(()=>f.fire(0,0,0,0));
+});
