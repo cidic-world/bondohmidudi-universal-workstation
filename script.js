@@ -969,7 +969,7 @@ $("roi-btn").addEventListener("click", () => {
       desc = `CAGR = ${round(percent, 2)} %`;
     } else if (mode === "breakeven") {
       requireValues([a,b,c], ["fixed cost","selling price","variable cost"]);
-      if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost.");
+      if (a < 0 || b <= 0 || c < 0 || b <= c) throw new Error("Fixed cost must be non-negative, variable cost cannot be negative, and selling price must exceed variable cost.");
       desc = `Break-even = ${round(a / (b - c), 2)} units`;
     } else if (mode === "tax") {
       requireValues([a,b,c,d], ["income","first tax rate","threshold","second tax rate"]);
