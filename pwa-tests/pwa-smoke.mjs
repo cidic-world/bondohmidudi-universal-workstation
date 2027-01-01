@@ -243,7 +243,7 @@ try{
  if(!await page.locator("#panel-basic").count())throw new Error("Basic calculator panel is missing offline.");
  // Confirm the app shell includes every same-origin script referenced by the workstation.
  const localScripts=await page.locator("script[src]").evaluateAll(nodes=>nodes.map(node=>new URL(node.src,location.href)).filter(url=>url.origin===location.origin).map(url=>url.pathname));
- const cachedScripts=await page.evaluate(async()=>{const cache=await caches.open(cacheName);return (await cache.keys()).map(request=>new URL(request.url).pathname);});
+ const cachedScripts=await page.evaluate(async(name)=>{const cache=await caches.open(name);return (await cache.keys()).map(request=>new URL(request.url).pathname);},cacheName);
  const uncachedScripts=localScripts.filter(path=>!cachedScripts.includes(path));
  if(uncachedScripts.length)throw new Error("Local workstation scripts are missing from the offline app shell: "+uncachedScripts.join(", "));
  // Exercise core modules while the browser is offline, not just the static HTML shell.
