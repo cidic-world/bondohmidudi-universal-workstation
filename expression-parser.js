@@ -60,7 +60,7 @@
           tokens.push({type:"quantity",value,dimensions:UNIT_DIMENSIONS[unit]});
           index+=numberMatch[0].length+unitMatch[0].length;
         }else{
-          tokens.push({type:"number",value});index+=numberMatch[0].length;
+          tokens.push({type:"number",value:amount});index+=numberMatch[0].length;
         }
         continue;
       }
