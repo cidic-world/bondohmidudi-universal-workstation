@@ -104,15 +104,28 @@
   async function init() {
     const slots = [...document.querySelectorAll(".ad-slot-frame ins.adsbygoogle")];
     if (!slots.length) return;
+    let campaigns = [];
     try {
-      const response = await fetch(CONFIG_URL, { cache: "no-store" });
-      if (!response.ok) throw new Error("Campaign registry unavailable");
-      const data = await response.json();
-      const campaigns = (Array.isArray(data.campaigns) ? data.campaigns : []).map(validCampaign).filter(Boolean);
-      slots.forEach(ins => setupSlot(ins, campaigns));
-    } catch (error) {
-      console.warn("Zerash direct ads are currently unavailable.", error);
+      const [{ initializeApp }, { getFirestore, collection, getDocs, query, where }, { firebaseConfig }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js"),
+        import("/firebase-config.js")
+      ]);
+      const app = initializeApp(firebaseConfig, "zerash-public-ads");
+      const db = getFirestore(app);
+      const snapshot = await getDocs(query(collection(db, "adCampaigns"), where("status", "==", "active")));
+      campaigns = snapshot.docs.map(d => ({ id: d.id, ...d.data() })).map(validCampaign).filter(Boolean);
+    } catch (firestoreError) {
+      try {
+        const response = await fetch(CONFIG_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Campaign registry unavailable");
+        const data = await response.json();
+        campaigns = (Array.isArray(data.campaigns) ? data.campaigns : []).map(validCampaign).filter(Boolean);
+      } catch (fallbackError) {
+        console.warn("Zerash direct ads are currently unavailable.", firestoreError, fallbackError);
+      }
     }
+    slots.forEach(ins => setupSlot(ins, campaigns));
   }
   window.ZerashAds = Object.freeze({
     getLocalReport() {
