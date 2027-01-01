@@ -65,3 +65,19 @@ test("statistics expose sample variance and sample standard deviation separately
   assert.equal(singleton.sampleVariance, null);
   assert.equal(singleton.sampleStandardDeviation, null);
 });
+
+test("statistics handle negative values, even medians and tied modes deterministically",()=>{
+ const x=core.statistics([-5,-1,-1,3]);
+ assert.equal(x.mean,-1);
+ assert.equal(x.median,-1);
+ assert.equal(x.mode,-1);
+ assert.equal(x.range,8);
+ const tied=core.statistics([2,1,2,1]);
+ assert.equal(tied.mode,2);
+});
+test("statistics report zero spread for constant datasets",()=>{
+ const x=core.statistics([7,7,7]);
+ assert.equal(x.variance,0);
+ assert.equal(x.standardDeviation,0);
+ assert.equal(x.sampleVariance,0);
+});
