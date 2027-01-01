@@ -9,3 +9,7 @@
 .zerash-direct-ad-cta{font-size:12px;font-weight:800;color:#79eaff;white-space:nowrap}
 .ad-slot-frame.has-zerash-direct-ad{min-height:130px}
 @media(max-width:600px){.zerash-direct-ad{gap:10px;padding:12px;text-align:left}.zerash-direct-ad img{max-width:28%;max-height:74px}.zerash-direct-ad-cta{white-space:normal}.zerash-direct-ad-description{font-size:12px}}
+
+/* Media creatives: contained banner playback without cropping the full artwork. */
+.zerash-direct-ad video{display:block;width:min(38%,360px);max-height:150px;aspect-ratio:16/9;object-fit:contain;border-radius:6px;background:#020611}
+@media(max-width:600px){.zerash-direct-ad video{width:34%;max-height:82px}}
