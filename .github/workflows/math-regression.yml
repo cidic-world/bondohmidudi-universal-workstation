@@ -63,6 +63,7 @@ on:
       - "tests/production-hardening.test.mjs"
       - "payments-worker/src/index.js"
       - "tests/subscription-dashboard.test.mjs"
+      - "tests/subscription-preview.test.mjs"
       - "subscriptions.js"
       - "plans.html"
       - "engineering-analysis.js"
