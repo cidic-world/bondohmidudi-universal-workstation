@@ -1,6 +1,20 @@
 name: Custom domain deployment verification
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "workstation.html"
+      - "script.js"
+      - "financial-analysis.js"
+      - "engineering-analysis.js"
+      - "math-core.js"
+      - "matrix-analysis.js"
+      - "expression-parser.js"
+      - "service-worker.js"
+      - ".github/workflows/custom-domain-smoke.yml"
+  schedule:
+    - cron: "17,47 * * * *"
   workflow_run:
     workflows: ["pages build and deployment"]
     types: [completed]
@@ -24,12 +38,12 @@ jobs:
           SITE: https://zerashcalculator.store
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 --max-time 45 \
-            "$SITE/workstation.html" -o /tmp/workstation.html
+          curl --fail --silent --show-error --location --retry 10 --retry-all-errors --retry-delay 15 --max-time 60 \
+            "$SITE/workstation.html?verify=${GITHUB_SHA}" -o /tmp/workstation.html
           grep -q 'id="module-select"' /tmp/workstation.html
           for file in script.js financial-analysis.js engineering-analysis.js math-core.js matrix-analysis.js expression-parser.js service-worker.js; do
             curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 --max-time 45 \
-              "$SITE/$file" -o "/tmp/$file"
+              "$SITE/$file?verify=${GITHUB_SHA}" -o "/tmp/$file"
             if ! cmp --silent "$file" "/tmp/$file"; then
               echo "Custom domain file does not match deployed revision: $file"
               exit 1
