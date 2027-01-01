@@ -424,7 +424,7 @@ $("stat-btn").addEventListener("click", () => {
     const stats = window.ZerashMathCore.statistics(data);
     $("stat-result").textContent =
       `N=${stats.count}\nSum=${round(stats.sum)}\nMean=${round(stats.mean)}\nMedian=${round(stats.median)}\nMode=${stats.mode}\n` +
-      `Var=${round(stats.variance)}\nStd=${round(stats.standardDeviation)}\nMin=${stats.min}  Max=${stats.max}  Range=${round(stats.range)}`;
+      `Population Var=${round(stats.variance)}\nPopulation Std=${round(stats.standardDeviation)}\nSample Var=${stats.sampleVariance === null ? "N/A (n<2)" : round(stats.sampleVariance)}\nSample Std=${stats.sampleStandardDeviation === null ? "N/A (n<2)" : round(stats.sampleStandardDeviation)}\nMin=${stats.min}  Max=${stats.max}  Range=${round(stats.range)}`;
     addLogEntry(`📈 Stats: N=${stats.count}, mean=${round(stats.mean)}, σ=${round(stats.standardDeviation)}`);
     drawBarChart("stat-chart", data);
   } catch (error) {
@@ -533,7 +533,10 @@ $("bit-btn").addEventListener("click", () => {
 // ============================================================
 // 7. CURRENCY
 // ============================================================
+let currencyRequestId = 0;
+const MAX_CACHED_RATE_AGE_MS = 24 * 60 * 60 * 1000;
 $("convert-btn").addEventListener("click", () => {
+  const requestId = ++currencyRequestId;
   const amount = num("currency-amount");
   const dir = $("currency-direction").value;
   const box = $("converter-result");
@@ -549,19 +552,27 @@ $("convert-btn").addEventListener("click", () => {
       const out = amount * rate;
       if (!Number.isFinite(out)) throw new Error("Converted amount exceeds the supported numeric range.");
       const fetchedAt = Date.now();
-      box.textContent = `${out.toFixed(2)} ${to} · indicative rate`;
+      if (requestId !== currencyRequestId) return;
+      box.textContent = `${out.toFixed(2)} ${to} · indicative rate · checked ${new Date(fetchedAt).toLocaleString()}`;
       addLogEntry(`💱 ${amount} ${from} = ${out.toFixed(2)} ${to}`);
       localStorage.setItem("rate_" + dir, JSON.stringify({ rate, fetchedAt, providerUpdated: d.time_last_update_utc || null }));
     })
     .catch(err => {
+      if (requestId !== currencyRequestId) return;
       const raw = localStorage.getItem("rate_" + dir);
       let cached = null;
-      try { cached = raw ? JSON.parse(raw) : null; } catch { cached = raw ? { rate: Number(raw), fetchedAt: null } : null; }
+      try { cached = raw ? JSON.parse(raw) : null; } catch { cached = null; }
       const rate = Number(cached && cached.rate);
-      if (Number.isFinite(rate) && rate > 0) {
-        const age = Number.isFinite(cached.fetchedAt) ? ` · cached ${Math.max(0, Math.floor((Date.now()-cached.fetchedAt)/60000))} min ago` : " · cached, age unknown";
-        box.textContent = `${(amount * rate).toFixed(2)} ${to} (stale fallback${age})`;
-      } else box.textContent = "Live rate unavailable: " + err.message;
+      const cachedAt = Number(cached && cached.fetchedAt);
+      const ageMs = Date.now() - cachedAt;
+      const cacheValid = Number.isFinite(rate) && rate > 0 && Number.isFinite(cachedAt) &&
+        cachedAt > 0 && ageMs >= 0 && ageMs <= MAX_CACHED_RATE_AGE_MS;
+      if (cacheValid) {
+        box.textContent = `${(amount * rate).toFixed(2)} ${to} · cached indicative rate, ${Math.floor(ageMs / 60000)} min old · live refresh failed`;
+      } else {
+        box.textContent = "Live rate unavailable: " + err.message +
+          (cached ? ". Cached rate is missing a valid timestamp or is older than 24 hours, so it was not used." : ". No cached rate is available.");
+      }
     });
 });
 
@@ -1365,13 +1376,8 @@ const FORMULAS = {
     { t: "2×2 Determinant", e: "det = a·d − b·c", d: "For [[a,b],[c,d]]" },
     { t: "3×3 Determinant", e: "a(ei−fh) − b(di−fg) + c(dh−eg)", d: "Laplace expansion" },
     { t: "Matrix Product", e: "Cᵢⱼ = Σ Aᵢₖ · Bₖⱼ", d: "Row × column" },
-    { t: "Identity", e: "Iₙ · A = A", d: "Multiplicative identity" },
-    { t: "Transpose", e: "(Aᵀ)ᵢⱼ = Aⱼᵢ", d: "Rows ↔ columns" },
-    { t: "2×2 Inverse", e: "A⁻¹ = (1/det)·[[d,−b],[−c,a]]", d: "Requires det ≠ 0" },
-    { t: "Trace", e: "tr(A) = Σ Aᵢᵢ", d: "Sum of diagonal" },
-    { t: "Adjugate", e: "adj(A) = Cᵀ", d: "Cofactor matrix transpose" },
-    { t: "Singular", e: "det(A) = 0", d: "No inverse exists" },
-    { t: "Eigenvalue", e: "det(A − λI) = 0", d: "Characteristic equation" }
+    { t: "Identity property", e: "I · A = A", d: "Reference identity; not a separate calculator operation" },
+    { t: "Singular matrix", e: "det(A) = 0", d: "A matrix with zero determinant; determinant operations are supported" }
   ],
   base: [
     { t: "Decimal → Binary", e: "n = Σ bᵢ · 2ⁱ", d: "Repeated ÷2" },
@@ -4766,7 +4772,7 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
 
       <details style="margin-top:10px;">
         <summary style="cursor:pointer; font-weight:600; font-size:.9rem;">⚙ Optional: Connect an LLM</summary>
-        <p class="field-note">Your API key stays in your browser (localStorage). Never sent anywhere except the provider.</p>
+        <p class="field-note">Your API key is kept in memory only for this page session and sent directly to the selected provider. It is not saved in browser storage. Re-enter it after reloading the page.</p>
         <div class="grid-2">
           <select id="ai-provider">
             <option value="local">Local (offline)</option>
@@ -4780,20 +4786,23 @@ if (typeof FORMULAS !== "undefined" && FORMULAS.symbolic) {
       </details>
     `;
 
-    // Load saved settings
+    // Persist provider preference only. Never store provider API keys in browser storage.
     try {
       const saved = JSON.parse(localStorage.getItem("earl_ai") || "{}");
-      if (saved.provider) { $o("ai-provider").value = saved.provider; AI_STATE.provider = saved.provider; }
-      if (saved.apiKey) { $o("ai-key").value = saved.apiKey; AI_STATE.apiKey = saved.apiKey; }
+      if (saved.provider && ["local", "openai", "gemini"].includes(saved.provider)) {
+        $o("ai-provider").value = saved.provider;
+        AI_STATE.provider = saved.provider;
+      }
+      if (saved.apiKey) localStorage.setItem("earl_ai", JSON.stringify({ provider: saved.provider || "local" }));
       updateAIStatus();
     } catch {}
 
     $o("ai-save-key").addEventListener("click", () => {
       AI_STATE.provider = $o("ai-provider").value;
       AI_STATE.apiKey = $o("ai-key").value.trim();
-      localStorage.setItem("earl_ai", JSON.stringify(AI_STATE));
+      localStorage.setItem("earl_ai", JSON.stringify({ provider: AI_STATE.provider }));
       updateAIStatus();
-      toastMsg("AI settings saved");
+      toastMsg(AI_STATE.apiKey ? "Provider selected for this page session. API key was not saved." : "Provider preference saved. No API key stored.");
     });
 
     function updateAIStatus() {
