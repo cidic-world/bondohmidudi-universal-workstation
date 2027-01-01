@@ -1,4 +1,4 @@
-const CACHE_NAME = "zerash-shell-v4";
+const CACHE_NAME = "zerash-shell-v5";
 const APP_SHELL = [
   "/",
   "/index.html",
@@ -36,10 +36,26 @@ self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 
+const TRUSTED_SCRIPT_CDN = new Set(["cdn.jsdelivr.net"]);
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET") return;
+  if (TRUSTED_SCRIPT_CDN.has(url.hostname) && /\\.(?:js|css)(?:$|\\?)/i.test(url.pathname + url.search)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok || response.type === "opaque") {
+        try { await cache.put(request, response.clone()); } catch (error) {
+          console.warn("Optional CDN asset could not be cached:", error);
+        }
+      }
+      return response;
+    }).catch(async () => (await caches.match(request)) || Response.error()));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request).then(response => {
