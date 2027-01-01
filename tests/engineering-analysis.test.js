@@ -133,3 +133,17 @@ test("roof pitch remains stable for equal very large dimensions",()=>{
  const x=e.roof(Number.MAX_VALUE,Number.MAX_VALUE);
  assert.equal(x.angle,45);assert.equal(x.slope,100);
 });
+
+test("zero-sided trapezoid returns zero area without division by zero",()=>{
+ assert.equal(e.architecture("trapezoid",0,0,5).value,0);
+});
+test("reinforcement mass avoids unnecessary squared-diameter overflow",()=>{
+ const x=e.architecture("rebar",1e150,1e-150);
+ assert.ok(Number.isFinite(x.value));
+ assert.ok(Math.abs(x.value/(1e150/162)-1)<1e-12);
+});
+test("three-phase power remains stable with a small power factor",()=>{
+ const x=e.electrical("threephase",1e150,1e150,1e-150);
+ assert.ok(Number.isFinite(x.value));
+ assert.ok(Math.abs(x.value/(Math.sqrt(3)*1e150)-1)<1e-12);
+});
