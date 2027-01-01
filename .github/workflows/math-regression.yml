@@ -16,6 +16,9 @@ on:
       - "tests/ai-workstation-engines.test.mjs"
       - "tests/ai-calculations.test.mjs"
       - "tests/production-hardening.test.mjs"
+      - "tests/subscription-preview.test.mjs"
+      - "subscriptions.js"
+      - "plans.html"
       - "engineering-analysis.js"
       - "engineering-ui.js"
       - "financial-analysis.js"
@@ -96,6 +99,7 @@ jobs:
           node --input-type=module --check < ai-worker/src/workstation-engines.mjs &&
           node --check ai-assistant.js &&
           node --input-type=module --check < ai-worker/src/index.js &&
+          node --input-type=module --check < subscriptions.js &&
           node --check ai-worker/src/calculations.mjs &&
           node --check script.js &&
           node --check matrix-analysis.js &&
@@ -120,6 +124,7 @@ jobs:
           tests/financial-analysis.test.js
           tests/math-core.test.js
           tests/production-hardening.test.mjs
+          tests/subscription-preview.test.mjs
           tests/expression-parser.test.js
           tests/input-validation.test.js
           tests/special-input-validation.test.js
