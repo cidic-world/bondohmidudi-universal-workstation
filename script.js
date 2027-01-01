@@ -639,26 +639,21 @@ $("elec-btn").addEventListener("click", () => {
     if (mode === "rc" && (a <= 0 || b <= 0)) throw new Error("Resistance and capacitance must both be greater than zero.");
     if (mode === "battery" && (a <= 0 || b <= 0)) throw new Error("Capacity and load must be positive.");
     if (mode === "led" && (a <= b || c <= 0)) throw new Error("Supply voltage must exceed LED forward voltage and current must be positive.");
+    const calculation = window.ZerashEngineeringAnalysis.electrical(
+      mode, a, b, ["threephase","divider","led"].includes(mode) ? c : undefined
+    );
+    const computed = calculation.value;
     switch (mode) {
-      case "voltage": desc = `V = ${a} × ${b} = ${round(a*b)} V`; break;
-      case "current": if (b===0) throw new Error("R=0"); desc = `I = ${a}/${b} = ${round(a/b)} A`; break;
-      case "resistance": if (b===0) throw new Error("I=0"); desc = `R = ${a}/${b} = ${round(a/b)} Ω`; break;
-      case "power": desc = `P = ${a} × ${b} = ${round(a*b)} W`; break;
-      case "threephase": desc = `P = √3 × ${a} × ${b} × ${c} = ${round(Math.sqrt(3)*a*b*c)} W`; break;
-      case "divider": desc = `Vout = ${a} × ${c}/(${b}+${c}) = ${round(a*c/(b+c))} V`; break;
-      case "battery": desc = `Life ≈ ${round(a/b,2)} h (${round(a/b/24,2)} days)`; break;
-      case "led": desc = `R = (${a} − ${b})/${c/1000} = ${round((a-b)/(c/1000))} Ω`; break;
-      case "rc": desc = `τ = ${a} × ${b} = ${round(a*b)} s`; break;
+      case "voltage": desc = `V = ${a} × ${b} = ${round(computed)} V`; break;
+      case "current": desc = `I = ${a}/${b} = ${round(computed)} A`; break;
+      case "resistance": desc = `R = ${a}/${b} = ${round(computed)} Ω`; break;
+      case "power": desc = `P = ${a} × ${b} = ${round(computed)} W`; break;
+      case "threephase": desc = `P = √3 × ${a} × ${b} × ${c} = ${round(computed)} W`; break;
+      case "divider": desc = `Vout = ${a} × ${c}/(${b}+${c}) = ${round(computed)} V`; break;
+      case "battery": desc = `Life ≈ ${round(computed,2)} h (${round(computed/24,2)} days)`; break;
+      case "led": desc = `R = (${a} − ${b})/${c/1000} = ${round(computed)} Ω`; break;
+      case "rc": desc = `τ = ${a} × ${b} = ${round(computed)} s`; break;
     }
-    const computed = mode === "voltage" ? a*b :
-      mode === "current" || mode === "resistance" ? a/b :
-      mode === "power" ? a*b :
-      mode === "threephase" ? Math.sqrt(3)*a*b*c :
-      mode === "divider" ? a*c/(b+c) :
-      mode === "battery" ? a/b :
-      mode === "led" ? (a-b)/(c/1000) :
-      mode === "rc" ? a*b : NaN;
-    if (!Number.isFinite(computed)) throw new Error("Result exceeds the supported numeric range.");
     out.textContent = desc;
     addLogEntry(`⚡ ${desc}`);
   } catch (err) { out.textContent = "Error: " + err.message; }
@@ -1031,12 +1026,12 @@ $("arch-btn").addEventListener("click", () => {
       requireValues([a,b], ["radius","angle"]);
       if (a < 0 || b < 0 || b > 360) throw new Error("Radius must be non-negative and angle must be 0–360 degrees.");
       const rad = b * Math.PI / 180;
-      desc = `Segment area = ${round(0.5 * a*a * (rad - Math.sin(rad)), 4)} m²`;
+      desc = `Segment area = ${round(window.ZerashEngineeringAnalysis.architecture("circle-seg", a, b).value, 4)} m²`;
     } else if (mode === "heron") {
       requireValues([a,b,c], ["side a","side b","side c"]);
       if ([a,b,c].some(v => v <= 0) || a+b <= c || a+c <= b || b+c <= a) throw new Error("Enter positive sides that satisfy the triangle inequality.");
       const ss = (a + b + c) / 2;
-      desc = `Area = ${round(Math.sqrt(ss*(ss-a)*(ss-b)*(ss-c)), 4)} m²`;
+      desc = `Area = ${round(window.ZerashEngineeringAnalysis.architecture("heron", a, b, c).value, 4)} m²`;
     } else if (mode === "rebar") {
       requireValues([a,b], ["diameter","length"]);
       if (a <= 0 || b < 0) throw new Error("Diameter must be positive and length cannot be negative.");
