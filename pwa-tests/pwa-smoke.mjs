@@ -65,7 +65,7 @@ try{
  await page.route("https://open.er-api.com/v6/latest/USD",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({result:"success",rates:{KES:130.5},time_last_update_utc:new Date().toUTCString()})}));
  await page.selectOption("#module-select","currency");await page.locator("#currency-amount").fill("100");await page.selectOption("#currency-direction","USD-KES");await page.locator("#convert-btn").click();
  await page.waitForFunction(()=>document.querySelector("#converter-result")?.textContent.includes("13050.00 KES"));
- if(!/13050\\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency conversion reference case failed.");
+ if(!/13050\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency conversion reference case failed.");
  await page.locator("#currency-amount").fill("0");await page.locator("#convert-btn").click();
  if(!/Enter a valid amount/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency converter accepted a zero amount.");
  await page.unroute("https://open.er-api.com/v6/latest/USD");
@@ -73,7 +73,7 @@ try{
  await page.route("https://open.er-api.com/v6/latest/USD",route=>route.abort());
  await page.locator("#currency-amount").fill("100");await page.locator("#convert-btn").click();
  await page.waitForFunction(()=>document.querySelector("#converter-result")?.textContent.includes("cached indicative rate"));
- if(!/13000\\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency converter did not use a valid cached rate after live refresh failure.");
+ if(!/13000\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency converter did not use a valid cached rate after live refresh failure.");
  await page.unroute("https://open.er-api.com/v6/latest/USD");
 
  // Exercise representative calculator workflows at desktop and mobile widths.
