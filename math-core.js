@@ -115,7 +115,7 @@
     return {litres,cost,formula:"Fuel (L) = distance (km) / efficiency (km/L); cost = litres × price per litre",assumptions:"Assumes constant stated fuel efficiency and price; excludes idling, traffic, route, load, terrain and price changes."};
   }
   function baseConvert(raw,from){
-    const value=String(raw??"").trim(),valid=from===2?/^[01]+$/:from===8?/^[0-7]+$/:from===10?/^\\d+$/:from===16?/^[0-9a-f]+$/i:null;
+    const value=String(raw??"").trim(),valid=from===2?/^[01]+$/:from===8?/^[0-7]+$/:from===10?/^\d+$/:from===16?/^[0-9a-f]+$/i:null;
     if(!valid)throw new RangeError("Choose a supported base: 2, 8, 10 or 16.");
     if(!value||!valid.test(value))throw new TypeError("The value contains digits not valid for base "+from+".");
     const decimal=parseInt(value,from);if(!Number.isSafeInteger(decimal))throw new RangeError("Value exceeds the safe integer range.");
