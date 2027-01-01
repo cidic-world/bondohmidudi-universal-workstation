@@ -28,8 +28,37 @@ const APP_SHELL = [
   "/analytics-consent.js"
 ];
 
+const OPTIONAL_CDN_ASSETS = [
+  "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css",
+  "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js",
+  "https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js",
+  "https://cdn.jsdelivr.net/npm/mathjs@12.4.0/lib/browser/math.js",
+  "https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/nerdamer.core.js",
+  "https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Algebra.js",
+  "https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Calculus.js",
+  "https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Solve.js",
+  "https://cdn.jsdelivr.net/npm/nerdamer@1.1.13/Extra.js"
+];
+
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(APP_SHELL);
+    // CDN libraries are optional for install: a CDN outage must not prevent
+    // the core workstation shell from installing.
+    await Promise.all(OPTIONAL_CDN_ASSETS.map(async url => {
+      try {
+        const request = new Request(url, { mode: "no-cors" });
+        const response = await fetch(request);
+        if (response.ok || response.type === "opaque") {
+          await cache.put(request, response);
+        }
+      } catch (error) {
+        console.warn("Optional symbolic library was not cached:", url, error);
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
