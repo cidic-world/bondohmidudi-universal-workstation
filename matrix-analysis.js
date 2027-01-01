@@ -22,9 +22,22 @@
   if(logMagnitude<Math.log(Number.MIN_VALUE))return 0;
   return sign*Math.exp(logMagnitude);
  }
- function det2(a){return determinant(a,2);}
- function det3(a){return determinant(a,3);}
+ function det2(a){
+  matrix(a,2,2,"A");
+  const p=a[0]*a[3],q=a[1]*a[2],direct=p-q;
+  return Number.isFinite(p)&&Number.isFinite(q)&&Number.isFinite(direct)?direct:determinant(a,2);
+ }
+ function det3(a){
+  matrix(a,3,3,"A");
+  const p1=a[0]*(a[4]*a[8]-a[5]*a[7]);
+  const p2=a[1]*(a[3]*a[8]-a[5]*a[6]);
+  const p3=a[2]*(a[3]*a[7]-a[4]*a[6]);
+  const direct=p1-p2+p3;
+  return [p1,p2,p3,direct].every(Number.isFinite)?direct:determinant(a,3);
+ }
  function dot2(a0,a1,b0,b1){
+  const p1=a0*b0,p2=a1*b1,direct=p1+p2;
+  if(Number.isFinite(p1)&&Number.isFinite(p2)&&Number.isFinite(direct))return direct;
   const sa=Math.max(Math.abs(a0),Math.abs(a1)),sb=Math.max(Math.abs(b0),Math.abs(b1));if(sa===0||sb===0)return 0;
   const sum=(a0/sa)*(b0/sb)+(a1/sa)*(b1/sb);if(sum===0)return 0;
   const logMagnitude=Math.log(sa)+Math.log(sb)+Math.log(Math.abs(sum));
