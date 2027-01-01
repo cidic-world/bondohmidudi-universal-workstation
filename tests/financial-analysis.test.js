@@ -12,3 +12,19 @@ test("ROI and CAGR match independent examples",()=>{assert.equal(f.roi(100,125).
 test("break-even calculates contribution margin and units",()=>{const x=f.breakEven(10000,50,30);assert.equal(x.contribution,20);assert.equal(x.units,500);});
 test("two-band illustrative tax separates both bands",()=>{const x=f.illustrativeTax(1000,10,600,20);assert.equal(x.firstBandTax,60);assert.equal(x.secondBandTax,80);assert.equal(x.tax,140);assert.equal(x.net,860);});
 test("rejects invalid financial inputs and unsupported results",()=>{assert.throws(()=>f.loan(1000,-.01,12));assert.throws(()=>f.loan(1000,.01,0));assert.throws(()=>f.cagr(0,100,2));assert.throws(()=>f.breakEven(100,20,20));assert.throws(()=>f.illustrativeTax(100,101,50,10));});
+test("loan payment remains stable for very small positive monthly rates",()=>{
+ const x=f.loan(100000,1e-12,360);
+ assert.ok(Number.isFinite(x.monthlyPayment));
+ assert.ok(Math.abs(x.monthlyPayment-100000/360)<1e-6);
+});
+test("CAGR avoids overflow in the final-to-initial ratio",()=>{
+ const x=f.cagr(1e-300,1e300,2);
+ assert.ok(Number.isFinite(x.percent));
+ assert.ok(x.percent>1e300);
+ assert.equal(f.cagr(100,0,2).percent,-100);
+});
+test("ROI rejects non-positive initial investment and detects overflow",()=>{
+ assert.throws(()=>f.roi(0,10),/positive/);
+ assert.throws(()=>f.roi(-10,20),/positive/);
+ assert.throws(()=>f.roi(1,Number.MAX_VALUE),/numeric range/);
+});
