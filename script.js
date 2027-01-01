@@ -1146,7 +1146,7 @@ $("fuel-btn").addEventListener("click", () => {
   }catch(error){$("fuel-result").textContent="Error: "+error.message;}
 });
 
-function generateRealQR()function generateRealQR() {
+function generateRealQR() {
   const canvas = $("qr-canvas");
   const payload = buildQRPayload();
   const size = parseInt($("qr-size").value, 10) || 256;
