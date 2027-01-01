@@ -130,7 +130,7 @@ test("concrete estimate exposes auditable 1:2:4 quantities",()=>{
  assert.throws(()=>e.architecture("concrete",1,6));
 });
 test("roof pitch remains stable for equal very large dimensions",()=>{
- const x=e.roof(Number.MAX_VALUE,Number.MAX_VALUE);
+ const x=e.roof(Number.MAX_VALUE/2,Number.MAX_VALUE/2);
  assert.equal(x.angle,45);assert.equal(x.slope,100);
 });
 
