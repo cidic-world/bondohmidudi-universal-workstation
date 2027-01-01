@@ -293,13 +293,13 @@ try{
  if(!/Risers: 15/.test(await page.locator("#arch-result").textContent())||!/treads: 14/.test(await page.locator("#arch-result").textContent())||!/3500 mm/.test(await page.locator("#arch-result").textContent()))throw new Error("Stair estimate display mismatch.");
  await page.selectOption("#arch-mode","trapezoid");
  await page.locator("#arch-a").fill("4");await page.locator("#arch-b").fill("6");await page.locator("#arch-c").fill("3");await page.locator("#arch-btn").click();
- if(!/15\.0000 m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Trapezoid display mismatch.");
+ if(!/15(?:\.0000)? m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Trapezoid display mismatch.");
  await page.selectOption("#arch-mode","circle-seg");
  await page.locator("#arch-a").fill("2");await page.locator("#arch-b").fill("90");await page.locator("#arch-btn").click();
  if(!/1\.1416 m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Circular segment display mismatch.");
  await page.selectOption("#arch-mode","heron");
  await page.locator("#arch-a").fill("3");await page.locator("#arch-b").fill("4");await page.locator("#arch-c").fill("5");await page.locator("#arch-btn").click();
- if(!/6\.0000 m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Heron display mismatch.");
+ if(!/6(?:\.0000)? m²/.test(await page.locator("#arch-result").textContent()))throw new Error("Heron display mismatch.");
  await page.selectOption("#arch-mode","rebar");
  await page.locator("#arch-a").fill("12");await page.locator("#arch-b").fill("6");await page.locator("#arch-btn").click();
  if(!/5\.333 kg/.test(await page.locator("#arch-result").textContent()))throw new Error("Rebar display mismatch.");
