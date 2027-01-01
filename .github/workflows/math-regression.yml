@@ -5,6 +5,7 @@ on:
     paths:
       - "ai-assistant.js"
       - "ai-worker/src/index.js"
+      - "ai-worker/wrangler.jsonc"
       - "ai-worker/src/workstation-engines.mjs"
       - "tests/ai-workstation-engines.test.mjs"
       - "tests/ai-worker.test.mjs"
@@ -47,6 +48,7 @@ on:
       - "ai-worker/src/workstation-engines.mjs"
       - "tests/ai-workstation-engines.test.mjs"
       - "ai-worker/src/index.js"
+      - "ai-worker/wrangler.jsonc"
       - "ai-worker/src/calculations.mjs"
       - "tests/ai-calculations.test.mjs"
       - "engineering-analysis.js"
@@ -114,6 +116,7 @@ jobs:
           tests/engineering-analysis.test.js
           tests/financial-analysis.test.js
           tests/math-core.test.js
+          tests/production-hardening.test.mjs
           tests/expression-parser.test.js
           tests/input-validation.test.js
           tests/special-input-validation.test.js
