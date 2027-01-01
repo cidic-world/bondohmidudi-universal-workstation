@@ -79,3 +79,15 @@ test("concrete 1:2:4 estimate cannot silently change its seven-part denominator"
  assert.match(source,/fixed 1:2:4 mix, so total ratio parts must be 7/);
  assert.match(source,/const cement = \(dryVolume \/ 7\) \* 1440/);
 });
+
+test("small-angle circular segment uses a stable series approximation",()=>{
+ const radius=10,angleDegrees=1e-5;
+ const x=e.architecture("circle-seg",radius,angleDegrees).value;
+ const theta=angleDegrees*Math.PI/180;
+ const expected=radius*radius*theta*theta*theta/12;
+ assert.ok(Math.abs(x/expected-1)<1e-10);
+});
+test("extreme-resistance voltage divider remains numerically stable",()=>{
+ const x=e.electrical("divider",12,Number.MAX_VALUE,Number.MAX_VALUE);
+ assert.equal(x.value,6);
+});
