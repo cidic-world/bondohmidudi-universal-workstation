@@ -164,6 +164,7 @@ async function dashboard(request,env,uid,url) {
     return json({keys:rows.results||[]},200,request.headers.get("Origin"));
   }
   if(url.pathname==="/dashboard/keys" && request.method==="POST"){
+    if(plan==="free")return json({error:"API key creation is included with Plus and Professional. Your existing calculator modules remain available on Free."},403,request.headers.get("Origin"));
     let body;try{body=await readJsonBody(request,2048);}catch(e){return json({error:e.message},400,request.headers.get("Origin"));}const label=String(body.label||"My integration").trim().slice(0,50)||"My integration";
     const raw="zrk_"+randomToken(32),id=crypto.randomUUID(),now=Math.floor(Date.now()/1000);
     await env.DB.prepare("INSERT INTO api_keys(id,firebase_uid,label,key_prefix,key_hash,status,created_at) VALUES(?,?,?,?,?,'active',?)").bind(id,uid,label,raw.slice(0,12),await sha256(raw),now).run();
