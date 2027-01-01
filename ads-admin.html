@@ -11,9 +11,9 @@
 </head>
 <body><main class="shell">
 <header class="top"><a class="brand" href="/"><img src="/assets/zerash-logo.svg" alt="">ZERASH AD CONTROL ROOM</a><div class="row"><a class="btn" href="/advertise.html">Public advertising page</a><a class="btn" href="/">Website</a></div></header>
-<section id="login" class="panel login"><h1>Administrator sign-in</h1><p class="muted">Sign in with your existing Zerash account email and password.</p><form id="login-form"><div class="field"><label for="email">Zerash account email</label><input id="email" type="email" autocomplete="username" required maxlength="254"></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="128"></div><button id="login-btn" class="btn primary" type="submit">Sign in</button></form><div id="login-message" class="notice" role="status"></div></section>
-<section id="app" hidden>
-<div class="top"><div><h1>Advertising dashboard</h1><p id="who" class="muted"></p></div><button id="logout" class="btn">Sign out</button></div>
+
+<section id="app">
+<div class="top"><div><h1>Advertising dashboard</h1><p id="who" class="muted">Control room interface</p></div></div>
 <div id="app-message" class="notice" role="status"></div>
 <div class="grid"><div class="stat"><span class="muted">Active campaigns</span><strong id="stat-active">0</strong></div><div class="stat"><span class="muted">Campaign records</span><strong id="stat-campaigns">0</strong></div><div class="stat"><span class="muted">Open quotations</span><strong id="stat-quotes">0</strong></div></div>
 <nav class="tabs" aria-label="Dashboard sections"><button class="btn tab" data-tab="campaigns" aria-selected="true">Campaigns & adverts</button><button class="btn tab" data-tab="quotes" aria-selected="false">Quotations</button><button class="btn tab" data-tab="reports" aria-selected="false">Reports</button></nav>
