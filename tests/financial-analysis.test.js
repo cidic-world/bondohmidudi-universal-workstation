@@ -72,3 +72,17 @@ test("FIRE projection reports unreachable target and rejects invalid boundaries"
  assert.throws(()=>f.fire(0,0,-1,100));
  assert.throws(()=>f.fire(0,0,0,0));
 });
+
+test("cent-rounded amortization reconciles principal, interest and final payment",()=>{
+ const x=f.amortization(1000,0.01,12);
+ const principal=x.rows.reduce((s,row)=>s+Math.round(row.principal*100),0);
+ const interest=x.rows.reduce((s,row)=>s+Math.round(row.interest*100),0);
+ assert.equal(principal,100000);assert.equal(x.rows.at(-1).balance,0);
+ assert.equal(x.principal,1000);assert.equal(x.totalInterest,interest/100);
+ assert.equal(x.totalPaid,x.principal+x.totalInterest);
+ assert.equal(x.finalPayment,x.rows.at(-1).interest+x.rows.at(-1).principal);
+});
+test("amortization rejects unsafe cent precision and negative amortization",()=>{
+ assert.throws(()=>f.amortization(Number.MAX_SAFE_INTEGER,0.01,12),/cent-precision|safe/i);
+ assert.throws(()=>f.amortization(1000,100,1200),/does not reduce|numeric range/i);
+});
