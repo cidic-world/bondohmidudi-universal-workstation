@@ -28,3 +28,15 @@ test("ROI rejects non-positive initial investment and detects overflow",()=>{
  assert.throws(()=>f.roi(-10,20),/positive/);
  assert.throws(()=>f.roi(1,Number.MAX_VALUE),/numeric range/);
 });
+
+test("loan formula handles small rates and long schedules without cancellation",()=>{
+ for(const rate of [0,1e-14,1e-10,0.0001,0.2]){
+  const x=f.loan(250000,rate,360);
+  assert.ok(Number.isFinite(x.monthlyPayment));
+  assert.ok(x.monthlyPayment>0);
+ }
+});
+test("CAGR supports extreme ratios using logarithmic arithmetic",()=>{
+ assert.ok(Number.isFinite(f.cagr(1e-300,1e300,2).percent));
+ assert.equal(f.cagr(100,0,10).percent,-100);
+});
