@@ -54,3 +54,14 @@ test("statistics reject empty, non-finite, oversized and overflowing datasets", 
   assert.throws(() => core.statistics(Array(10001).fill(1)), /1–10,000/);
   assert.throws(() => core.statistics([Number.MAX_VALUE, Number.MAX_VALUE]), /numeric range/);
 });
+
+
+test("statistics expose sample variance and sample standard deviation separately", () => {
+  const result = core.statistics([1, 2, 2, 3]);
+  assert.equal(result.variance, 0.5);
+  assert.equal(result.sampleVariance, 2 / 3);
+  assert.equal(result.sampleStandardDeviation, Math.sqrt(2 / 3));
+  const singleton = core.statistics([7]);
+  assert.equal(singleton.sampleVariance, null);
+  assert.equal(singleton.sampleStandardDeviation, null);
+});
