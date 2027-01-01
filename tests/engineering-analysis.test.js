@@ -91,3 +91,19 @@ test("extreme-resistance voltage divider remains numerically stable",()=>{
  const x=e.electrical("divider",12,Number.MAX_VALUE,Number.MAX_VALUE);
  assert.equal(x.value,6);
 });
+
+test("beam estimator explicitly limits its result to a bending-moment estimate",()=>{
+ const x=e.architecture("beam",10,4,1);
+ assert.equal(x.value,10);
+ assert.match(x.assumptions,/not a structural safety check/i);
+ assert.throws(()=>e.architecture("beam",Number.MAX_VALUE,Number.MAX_VALUE,2),/numeric range|finite/i);
+});
+test("circular segment boundary angles produce finite zero-area endpoints",()=>{
+ assert.equal(e.architecture("circle-seg",5,0).value,0);
+ assert.ok(Math.abs(e.architecture("circle-seg",5,360).value)<1e-12);
+});
+test("roof calculation preserves the input length unit",()=>{
+ const x=e.roof(6,8);
+ assert.equal(x.rafter,10);
+ assert.match(x.assumptions,/same length unit/i);
+});
