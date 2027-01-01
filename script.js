@@ -991,7 +991,7 @@ const archHints = {
   "circle-seg": "A=Radius, B=Angle (°)",
   heron: "A, B, C = three sides",
   rebar: "A=Diameter (mm), B=Length (m)",
-  concrete: "Approx. 1:2:4 mix: A=wet concrete volume (m³), B=total parts (default 7); uses 1.54 dry-volume factor and assumed bulk densities",
+  concrete: "Approx. fixed 1:2:4 mix: A=wet concrete volume (m³), B=must be 7 total parts; uses 1.54 dry-volume factor and assumed bulk densities",
   beam: "Bending-moment estimate only: simply supported; A=centre point load (kN) or full-span UDL (kN/m), B=span (m), C=1 point / 2 UDL; excludes shear, deflection and capacity checks"
 };
 $("arch-mode").addEventListener("change", e => $("arch-hint").textContent = archHints[e.target.value]);
@@ -1016,10 +1016,10 @@ $("arch-btn").addEventListener("click", () => {
       const maxRiser = Number.isFinite(c) ? c : 190;
       const risers = Math.ceil(a / maxRiser);
       const actual = a / risers;
-      const run = risers * b;
-      desc = `Risers: ${risers} @ ${round(actual,1)} mm, total run ≈ ${round(run,0)} mm`;
-      if (actual > 190) desc += "\n⚠️ Riser exceeds 190mm code limit";
-      if (b < 250) desc += "\n⚠️ Tread below 250mm safety minimum";
+      const treads = Math.max(0, risers - 1);
+      const run = treads * b;
+      desc = `Risers: ${risers} @ ${round(actual,1)} mm; treads: ${treads} @ ${round(b,1)} mm; total horizontal run ≈ ${round(run,0)} mm`;
+      if (b < 250) desc += "\\n⚠️ Tread depth is below the calculator's 250 mm screening value; verify local requirements and the complete stair design.";
     } else if (mode === "trapezoid") {
       requireValues([a,b,c], ["side a","side b","height"]);
       if ([a,b,c].some(v => v < 0)) throw new Error("Dimensions cannot be negative.");
@@ -1041,14 +1041,13 @@ $("arch-btn").addEventListener("click", () => {
       desc = `Rebar ⌀${a}mm: ${round(wPerM, 3)} kg/m × ${b}m = ${round(wPerM*b, 3)} kg`;
     } else if (mode === "concrete") {
       requireValues([a], ["volume"]);
-      if (a <= 0 || (Number.isFinite(b) && b <= 0)) throw new Error("Volume and any supplied mix-parts value must be positive.");
-      const parts = Number.isFinite(b) ? b : 7;
-      // Approximate material quantities for 1:2:4 by loose volume.
+      if (a <= 0 || (Number.isFinite(b) && b !== 7)) throw new Error("This estimate uses a fixed 1:2:4 mix, so total ratio parts must be 7.");
+      // Approximate material quantities for a fixed 1:2:4 volumetric mix.
       // Convert wet concrete volume to dry constituent volume using a conventional 1.54 factor.
       const dryVolume = a * 1.54;
-      const cement = (dryVolume / parts) * 1440;
-      const sand = (dryVolume / parts) * 2 * 1600;
-      const agg = (dryVolume / parts) * 4 * 1500;
+      const cement = (dryVolume / 7) * 1440;
+      const sand = (dryVolume / 7) * 2 * 1600;
+      const agg = (dryVolume / 7) * 4 * 1500;
       desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg`;
     } else if (mode === "beam") {
       requireValues([a,b,c], ["load","span","load type"]);
