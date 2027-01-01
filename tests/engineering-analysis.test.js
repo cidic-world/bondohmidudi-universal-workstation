@@ -70,16 +70,17 @@ test("signed Ohm-law inputs remain supported by the declared convention",()=>{
 });
 
 test("stair estimate counts treads as one fewer than risers",()=>{
- const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","script.js"),"utf8");
- assert.match(source,/ZerashEngineeringAnalysis\\.architecture\\(mode,a,b,Number\\.isFinite\\(rawC\\)\\?rawC:190\\)/);
- const x=e.architecture("stairs",2800,250,190);assert.equal(x.details.treads,14);assert.equal(x.value,3500);
+ const x=e.architecture("stairs",2800,250,190);
+ assert.equal(x.details.risers,15);assert.equal(x.details.treads,14);
+ assert.equal(x.details.actualRiser,2800/15);assert.equal(x.value,3500);
 });
 test("concrete 1:2:4 estimate cannot silently change its seven-part denominator",()=>{
- const source=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","script.js"),"utf8");
- assert.match(source,/ZerashEngineeringAnalysis\\.architecture\\(mode,a,Number\\.isFinite\\(b\\)\\?b:undefined\\)/);
- const x=e.architecture("concrete",1);assert.equal(x.details.cement,1.54/7*1440);
+ const x=e.architecture("concrete",1);
+ assert.equal(x.details.cement,1.54/7*1440);
+ assert.equal(x.details.sand,1.54/7*2*1600);
+ assert.equal(x.details.aggregate,1.54/7*4*1500);
+ assert.throws(()=>e.architecture("concrete",1,6),/seven total parts/);
 });
-
 test("small-angle circular segment uses a stable series approximation",()=>{
  const radius=10,angleDegrees=1e-5;
  const x=e.architecture("circle-seg",radius,angleDegrees).value;
