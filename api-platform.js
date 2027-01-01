@@ -65,6 +65,9 @@ async function load(){
   currentPlan=usage.plan||"free";const burstText=usage.burstLimit?usage.burstLimit+" / minute":"burst limits pending secure Worker deployment";
   $("used").textContent=usage.used;$("quota").textContent=currentPlan+" plan · "+usage.limit+" requests / 30 days · "+burstText+". Webhooks: "+(currentPlan==="professional"?"Professional entitlement":"Professional only")+".";
   $("create-hook").disabled=!(securityReady&&currentPlan==="professional");
+  $("create-key").disabled=currentPlan==="free";
+  $("key-label").disabled=currentPlan==="free";
+  if(currentPlan==="free")message("API key creation is a Plus / Professional entitlement. Existing calculator tools remain free.");
   $("keys").replaceChildren(el("p","muted","Your API keys"));
   keys.keys.forEach(k=>{const row=el("div","item");const left=el("div","",k.label);left.append(el("small","",k.key_prefix+"… · "+k.status));const btn=el("button","danger","Revoke");btn.className="danger";btn.onclick=async()=>{try{await call("/dashboard/keys/"+k.id,{method:"DELETE"});await load();message("API key revoked.");}catch(e){message(e.message,true);}};row.append(left,btn);$("keys").append(row);});
   $("hooks").replaceChildren(el("p","muted","Registered webhook endpoints"));
