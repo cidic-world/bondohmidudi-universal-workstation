@@ -4,11 +4,12 @@
   const engine=window.ZerashFinancialAnalysis;
   if(!engine) return;
   const money=n=>new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n);
+  const read=id=>{const raw=$(id).value.trim();return raw===""?NaN:Number(raw);};
   function panel(id,title){let node=$(id);if(!node){node=document.createElement("section");node.id=id;node.className="financial-breakdown";const target=$(id==="fin-analysis-breakdown"?"fin-result":"roi-result");if(target)target.insertAdjacentElement("afterend",node);}node.replaceChildren();const h=document.createElement("h4");h.textContent=title;node.append(h);return node;}
   function line(host,label,value){const row=document.createElement("div");row.className="financial-breakdown-row";const a=document.createElement("span");a.textContent=label;const b=document.createElement("strong");b.textContent=value;row.append(a,b);host.append(row);}
   function notes(host,formula,assumptions){const f=document.createElement("p");f.className="financial-formula";f.textContent="Formula: "+formula;host.append(f);const a=document.createElement("p");a.className="financial-assumption";a.textContent="Assumptions: "+assumptions;host.append(a);}
   $("fin-btn").addEventListener("click",()=>{
-    const mode=$("fin-mode").value,p=Number($("fin-p").value),r=Number($("fin-r").value),n=Number($("fin-n").value),t=Number($("fin-t").value);
+    const mode=$("fin-mode").value,p=read("fin-p"),r=read("fin-r"),n=read("fin-n"),t=read("fin-t");
     const host=panel("fin-analysis-breakdown","Calculation breakdown & assumptions");
     try{let x;
       if(mode==="compound"){x=engine.compound(p,r,n,t);line(host,"Starting principal",money(x.principal));line(host,"Interest earned",money(x.interest));line(host,"Future value",money(x.futureValue));}
@@ -19,7 +20,7 @@
     }catch(error){const p=document.createElement("p");p.className="financial-assumption";p.textContent="Breakdown unavailable: "+error.message;host.append(p);}
   });
   $("roi-btn").addEventListener("click",()=>{
-    const mode=$("roi-mode").value,a=Number($("roi-a").value),b=Number($("roi-b").value),c=Number($("roi-c").value),d=Number($("roi-d").value);
+    const mode=$("roi-mode").value,a=read("roi-a"),b=read("roi-b"),c=read("roi-c"),d=read("roi-d");
     const host=panel("roi-analysis-breakdown","Calculation breakdown & assumptions");
     try{let x;
       if(mode==="roi"){x=engine.roi(a,b);line(host,"Change in value",money(x.change));line(host,"Return on initial value",x.percent.toFixed(2)+"%");}
