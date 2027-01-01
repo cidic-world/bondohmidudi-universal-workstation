@@ -102,5 +102,24 @@
     });
   }
 
-  root.ZerashMathCore = Object.freeze({ round, factorial, combinations, permutations, statistics });
+  function surfaceEstimator(length,width,coverage,coats=2){
+    if(![length,width,coverage,coats].every(Number.isFinite)||length<=0||width<=0||coverage<=0||!Number.isInteger(coats)||coats<1||coats>100)throw new RangeError("Use positive dimensions and coverage, and 1–100 whole coats.");
+    const area=length*width,totalArea=area*coats,units=Math.ceil(totalArea/coverage);
+    if(![area,totalArea,units].every(Number.isFinite))throw new RangeError("Estimator result exceeds the supported numeric range.");
+    return {area,totalArea,coats,coverage,units,formula:"Units = ceil((length × width × coats) / coverage per unit)",assumptions:"Rectangular single-surface estimate; assumes entered coverage applies to each coat and excludes waste, substrate absorption, openings, cuts and overlap."};
+  }
+  function fuel(distance,efficiency,pricePerLitre){
+    if(![distance,efficiency,pricePerLitre].every(Number.isFinite)||distance<0||efficiency<=0||pricePerLitre<0)throw new RangeError("Distance and price must be non-negative; fuel efficiency must be positive.");
+    const litres=distance/efficiency,cost=litres*pricePerLitre;
+    if(![litres,cost].every(Number.isFinite))throw new RangeError("Fuel estimate exceeds the supported numeric range.");
+    return {litres,cost,formula:"Fuel (L) = distance (km) / efficiency (km/L); cost = litres × price per litre",assumptions:"Assumes constant stated fuel efficiency and price; excludes idling, traffic, route, load, terrain and price changes."};
+  }
+  function baseConvert(raw,from){
+    const value=String(raw??"").trim(),valid=from===2?/^[01]+$/:from===8?/^[0-7]+$/:from===10?/^\\d+$/:from===16?/^[0-9a-f]+$/i:null;
+    if(!valid)throw new RangeError("Choose a supported base: 2, 8, 10 or 16.");
+    if(!value||!valid.test(value))throw new TypeError("The value contains digits not valid for base "+from+".");
+    const decimal=parseInt(value,from);if(!Number.isSafeInteger(decimal))throw new RangeError("Value exceeds the safe integer range.");
+    return {decimal,binary:decimal.toString(2),octal:decimal.toString(8),hexadecimal:decimal.toString(16).toUpperCase()};
+  }
+  root.ZerashMathCore = Object.freeze({ round, factorial, combinations, permutations, statistics, surfaceEstimator, fuel, baseConvert });
 })(typeof window !== "undefined" ? window : globalThis);
