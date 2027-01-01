@@ -28,7 +28,6 @@
     c: 299792458
   });
 
-  const UNIT_PATTERN = /((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(km|cm|mm|kg|g|m)\b/gi;
   const UNIT_SCALE = Object.freeze({ km:1000, cm:0.01, mm:0.001, kg:1, g:0.001, m:1 });
   const UNIT_DIMENSIONS = Object.freeze({ km:[1,0], cm:[1,0], mm:[1,0], m:[1,0], kg:[0,1], g:[0,1] });
 
@@ -54,7 +53,7 @@
       if (numberMatch) {
         const amount = Number(numberMatch[0]);
         if (!Number.isFinite(amount)) throw new Error("Invalid number");
-        const unitMatch=input.slice(index+numberMatch[0].length).match(/^\\s*(km|cm|mm|kg|g|m)\\b/i);
+        const unitMatch=input.slice(index+numberMatch[0].length).match(/^\s*(km|cm|mm|kg|g|m)\b/i);
         if(unitMatch){
           const unit=unitMatch[1].toLowerCase(),value=amount*UNIT_SCALE[unit];
           if(!Number.isFinite(value))throw new Error("Unit conversion exceeds the supported numeric range");
