@@ -20,6 +20,8 @@ on:
       - "subscriptions.js"
       - "plans.html"
       - "payments-worker/src/index.js"
+      - "api-platform-worker/src/index.js"
+      - "api-platform.js"
       - "tests/subscription-dashboard.test.mjs"
       - "engineering-analysis.js"
       - "engineering-ui.js"
@@ -107,6 +109,8 @@ jobs:
           node --input-type=module --check < ai-worker/src/index.js &&
           node --input-type=module --check < subscriptions.js &&
           node --input-type=module --check < payments-worker/src/index.js &&
+          node --input-type=module --check < api-platform-worker/src/index.js &&
+          node --input-type=module --check < api-platform.js &&
           node --check ai-worker/src/calculations.mjs &&
           node --check script.js &&
           node --check matrix-analysis.js &&
