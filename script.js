@@ -987,12 +987,12 @@ $("roi-btn").addEventListener("click", () => {
 // 12. ARCHITECTURAL
 // ============================================================
 const archHints = {
-  pythag: "A, B → hypotenuse C",
-  volume: "A=Length, B=Width, C=Depth",
+  pythag: "A, B = lengths in the same unit → hypotenuse C in that unit",
+  volume: "A=Length, B=Width, C=Depth (all in metres; output m³)",
   stairs: "A=Total rise, B=Tread depth, C=Max riser (opt, default 190)",
-  trapezoid: "A=Side a, B=Side b, C=Height",
-  "circle-seg": "A=Radius, B=Angle (°)",
-  heron: "A, B, C = three sides",
+  trapezoid: "A=Parallel sides a,b and perpendicular height (all in metres; output m²)",
+  "circle-seg": "A=Radius in metres, B=Central angle in degrees (output m²)",
+  heron: "A, B, C = triangle side lengths in metres (output m²)",
   rebar: "A=Diameter (mm), B=Length (m)",
   concrete: "Approx. fixed 1:2:4 mix: A=wet concrete volume (m³), B=must be 7 total parts; uses 1.54 dry-volume factor and assumed bulk densities",
   beam: "Bending-moment estimate only: simply supported; A=centre point load (kN) or full-span UDL (kN/m), B=span (m), C=1 point / 2 UDL; excludes shear, deflection and capacity checks"
@@ -1008,7 +1008,7 @@ $("arch-btn").addEventListener("click", () => {
     if (mode === "pythag") {
       requireValues([a,b], ["A","B"]);
       if (a < 0 || b < 0) throw new Error("Lengths cannot be negative.");
-      desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))}`;
+      desc = `C = √(${a}² + ${b}²) = ${round(Math.hypot(a,b))} (same length unit as inputs)`;
     } else if (mode === "volume") {
       requireValues([a,b,c], ["length","width","depth"]);
       if ([a,b,c].some(v => v <= 0)) throw new Error("Dimensions must be greater than zero.");
@@ -1021,7 +1021,7 @@ $("arch-btn").addEventListener("click", () => {
       const actual = a / risers;
       const treads = Math.max(0, risers - 1);
       const run = treads * b;
-      desc = `Risers: ${risers} @ ${round(actual,1)} mm; treads: ${treads} @ ${round(b,1)} mm; total horizontal run ≈ ${round(run,0)} mm`;
+      desc = `Risers: ${risers} @ ${round(actual,1)} mm; treads: ${treads} @ ${round(b,1)} mm; total horizontal run ≈ ${round(run,0)} mm (preliminary layout estimate only)`;
       if (b < 250) desc += "\\n⚠️ Tread depth is below the calculator's 250 mm screening value; verify local requirements and the complete stair design.";
     } else if (mode === "trapezoid") {
       requireValues([a,b,c], ["side a","side b","height"]);
@@ -1051,12 +1051,12 @@ $("arch-btn").addEventListener("click", () => {
       const cement = (dryVolume / 7) * 1440;
       const sand = (dryVolume / 7) * 2 * 1600;
       const agg = (dryVolume / 7) * 4 * 1500;
-      desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg`;
+      desc = `For ${a} m³ concrete (1:2:4):\nCement ≈ ${round(cement,0)} kg\nSand ≈ ${round(sand,0)} kg\nAggregate ≈ ${round(agg,0)} kg\nEstimate only; verify mix design and material properties with the project engineer.`;
     } else if (mode === "beam") {
       requireValues([a,b,c], ["load","span","load type"]);
       if (a < 0 || b <= 0 || ![1,2].includes(c)) throw new Error("Load must be non-negative, span positive, and load type must be 1 or 2.");
       const beamEstimate = window.ZerashEngineeringAnalysis.architecture("beam",a,b,c);
-      desc = `Max moment M ≈ ${round(beamEstimate.value,3)} kN·m (preliminary estimate only; not a structural design or safety approval)`;
+      desc = `Max moment M ≈ ${round(beamEstimate.value,3)} kN·m (preliminary estimate only; not a structural design, code check or safety approval)`;
     } else {
       throw new Error("Choose a supported architectural calculation.");
     }
@@ -1471,7 +1471,7 @@ const FORMULAS = {
     { t: "Concrete Mix", e: "1 : 2 : 4 (C:S:A)", d: "Standard ratio" },
     { t: "Beam Moment", e: "M = P·L / 4", d: "Point load, centre" },
     { t: "UDL Moment", e: "M = w·L² / 8", d: "Distributed load" },
-    { t: "Stair Risers", e: "n = ⌈Total Rise / Max Riser⌉", d: "Code-safe count" }
+    { t: "Stair Risers", e: "n = ⌈Total Rise / Max Riser⌉", d: "Preliminary count; verify local requirements" }
   ],
   roof: [
     { t: "Pitch Angle", e: "θ = atan(rise / run)", d: "Degrees" },
