@@ -61,6 +61,21 @@ try{
   await page.selectOption("#module-select",value);
   if(!await page.locator("#panel-"+value+".active").count())throw new Error("Module navigation failed for "+value+".");
  }
+ // Mock the live FX endpoint so the currency conversion path is deterministic in CI.
+ await page.route("https://open.er-api.com/v6/latest/USD",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({result:"success",rates:{KES:130.5},time_last_update_utc:new Date().toUTCString()})}));
+ await page.selectOption("#module-select","currency");await page.locator("#currency-amount").fill("100");await page.selectOption("#currency-direction","USD-KES");await page.locator("#convert-btn").click();
+ await page.waitForFunction(()=>document.querySelector("#converter-result")?.textContent.includes("13050.00 KES"));
+ if(!/13050\\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency conversion reference case failed.");
+ await page.locator("#currency-amount").fill("0");await page.locator("#convert-btn").click();
+ if(!/Enter a valid amount/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency converter accepted a zero amount.");
+ await page.unroute("https://open.er-api.com/v6/latest/USD");
+ await page.evaluate(()=>localStorage.setItem("rate_USD-KES",JSON.stringify({rate:130,fetchedAt:Date.now(),providerUpdatedAt:Date.now()})));
+ await page.route("https://open.er-api.com/v6/latest/USD",route=>route.abort());
+ await page.locator("#currency-amount").fill("100");await page.locator("#convert-btn").click();
+ await page.waitForFunction(()=>document.querySelector("#converter-result")?.textContent.includes("cached indicative rate"));
+ if(!/13000\\.00 KES/.test(await page.locator("#converter-result").textContent()))throw new Error("Currency converter did not use a valid cached rate after live refresh failure.");
+ await page.unroute("https://open.er-api.com/v6/latest/USD");
+
  // Exercise representative calculator workflows at desktop and mobile widths.
  for (const viewport of [{width:1440,height:960},{width:1024,height:900},{width:768,height:900},{width:390,height:844}]) {
   await page.setViewportSize(viewport);
