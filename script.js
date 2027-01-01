@@ -708,10 +708,8 @@ let amortState = {
 };
 
 function buildAmortRows(P, rate, n) {
-  const M = rate === 0 ? P / n : (() => {
-    const pow = Math.pow(1 + rate, n);
-    return P * rate * pow / (pow - 1);
-  })();
+  const denominator = rate === 0 ? 1 : -Math.expm1(-n * Math.log1p(rate));
+  const M = rate === 0 ? P / n : P * rate / denominator;
   if (!Number.isFinite(M)) throw new Error("Unable to calculate a finite payment for these inputs.");
   let bal = P;
   const rows = [];
@@ -870,8 +868,8 @@ $("fin-btn").addEventListener("click", () => {
     } else if (mode === "loan") {
       requireValues([p,r,n], ["principal","monthly rate","payments"]);
       if (p <= 0 || r < 0 || n <= 0 || !Number.isInteger(n) || n > 1200) throw new Error("Use positive principal, non-negative rate, and 1–1,200 whole payments.");
-      const pow = Math.pow(1+r, n);
-      const M = r === 0 ? p / n : p * r * pow / (pow - 1);
+      const denominator = r === 0 ? 1 : -Math.expm1(-n * Math.log1p(r));
+      const M = r === 0 ? p / n : p * r / denominator;
       if (!Number.isFinite(M)) throw new Error("Result exceeds the supported numeric range.");
       desc = `Monthly payment = ${round(M,2)}`;
       $("amort-ui").style.display = "none";
@@ -958,12 +956,17 @@ $("roi-btn").addEventListener("click", () => {
   try {
     if (mode === "roi") {
       requireValues([a,b], ["initial value","final value"]);
-      if (a === 0) throw new Error("Initial value cannot be zero.");
-      desc = `ROI = ${round(((b - a) / a) * 100, 2)} %`;
+      if (a <= 0) throw new Error("Initial investment must be positive.");
+      const change = b - a;
+      const percent = change / a * 100;
+      if (![change, percent].every(Number.isFinite)) throw new Error("Result exceeds the supported numeric range.");
+      desc = `ROI = ${round(percent, 2)} %`;
     } else if (mode === "cagr") {
       requireValues([a,b,c], ["initial value","final value","years"]);
       if (a <= 0 || b < 0 || c <= 0) throw new Error("Initial value and years must be positive; final value cannot be negative.");
-      desc = `CAGR = ${round((Math.pow(b/a, 1/c) - 1) * 100, 2)} %`;
+      const percent = b === 0 ? -100 : Math.expm1((Math.log(b) - Math.log(a)) / c) * 100;
+      if (!Number.isFinite(percent)) throw new Error("Result exceeds the supported numeric range.");
+      desc = `CAGR = ${round(percent, 2)} %`;
     } else if (mode === "breakeven") {
       requireValues([a,b,c], ["fixed cost","selling price","variable cost"]);
       if (a < 0 || b <= c) throw new Error("Fixed cost cannot be negative and selling price must exceed variable cost.");
