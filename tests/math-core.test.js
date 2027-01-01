@@ -81,3 +81,27 @@ test("statistics report zero spread for constant datasets",()=>{
  assert.equal(x.standardDeviation,0);
  assert.equal(x.sampleVariance,0);
 });
+
+test("surface estimator matches independent area coverage and coat cases",()=>{
+ const x=core.surfaceEstimator(4,3,6,2);
+ assert.equal(x.area,12);assert.equal(x.totalArea,24);assert.equal(x.units,4);
+ assert.throws(()=>core.surfaceEstimator(4,3,0,2));
+ assert.throws(()=>core.surfaceEstimator(4,3,6,1.5));
+ assert.throws(()=>core.surfaceEstimator(Number.MAX_VALUE,2,1,2));
+});
+test("fuel estimator matches distance efficiency and price reference values",()=>{
+ const x=core.fuel(500,10,200);
+ assert.equal(x.litres,50);assert.equal(x.cost,10000);
+ assert.equal(core.fuel(0,10,200).cost,0);
+ assert.throws(()=>core.fuel(500,0,200));
+ assert.throws(()=>core.fuel(500,10,-1));
+ assert.throws(()=>core.fuel(Number.MAX_VALUE,Number.MIN_VALUE,200));
+});
+test("base conversion supports declared bases and rejects invalid digits or unsafe integers",()=>{
+ assert.equal(core.baseConvert("1011",2).decimal,11);
+ assert.equal(core.baseConvert("17",8).decimal,15);
+ assert.equal(core.baseConvert("255",10).hexadecimal,"FF");
+ assert.equal(core.baseConvert("ff",16).decimal,255);
+ assert.throws(()=>core.baseConvert("102",2));
+ assert.throws(()=>core.baseConvert("9007199254740992",10),/safe integer/);
+});
