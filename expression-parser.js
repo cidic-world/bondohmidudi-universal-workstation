@@ -29,26 +29,15 @@
   });
 
   const UNIT_PATTERN = /((?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*(km|cm|mm|kg|g|m)\b/gi;
-  const UNIT_SCALE = Object.freeze({
-    km: 1000,
-    cm: 0.01,
-    mm: 0.001,
-    kg: 1,
-    g: 0.001,
-    m: 1
-  });
+  const UNIT_SCALE = Object.freeze({ km:1000, cm:0.01, mm:0.001, kg:1, g:0.001, m:1 });
+  const UNIT_DIMENSIONS = Object.freeze({ km:[1,0], cm:[1,0], mm:[1,0], m:[1,0], kg:[0,1], g:[0,1] });
 
   function tokenize(source) {
     const input = source
       .replace(/[×·]/g, "*")
       .replace(/[÷]/g, "/")
       .replace(/[−–]/g, "-")
-      .replace(/π/gi, "pi")
-      .replace(UNIT_PATTERN, (_, amount, unit) => {
-        const converted = Number(amount) * UNIT_SCALE[unit.toLowerCase()];
-        if (!Number.isFinite(converted)) throw new Error("Unit conversion exceeds the supported numeric range");
-        return "(" + converted + ")";
-      });
+      .replace(/π/gi, "pi");
 
     const tokens = [];
     let index = 0;
@@ -63,10 +52,17 @@
 
       const numberMatch = input.slice(index).match(/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i);
       if (numberMatch) {
-        const value = Number(numberMatch[0]);
-        if (!Number.isFinite(value)) throw new Error("Invalid number");
-        tokens.push({ type: "number", value });
-        index += numberMatch[0].length;
+        const amount = Number(numberMatch[0]);
+        if (!Number.isFinite(amount)) throw new Error("Invalid number");
+        const unitMatch=input.slice(index+numberMatch[0].length).match(/^\\s*(km|cm|mm|kg|g|m)\\b/i);
+        if(unitMatch){
+          const unit=unitMatch[1].toLowerCase(),value=amount*UNIT_SCALE[unit];
+          if(!Number.isFinite(value))throw new Error("Unit conversion exceeds the supported numeric range");
+          tokens.push({type:"quantity",value,dimensions:UNIT_DIMENSIONS[unit]});
+          index+=numberMatch[0].length+unitMatch[0].length;
+        }else{
+          tokens.push({type:"number",value});index+=numberMatch[0].length;
+        }
         continue;
       }
 
@@ -95,11 +91,11 @@
       const previous = expanded[expanded.length - 1];
       if (previous) {
         const previousEndsValue =
-          previous.type === "number" ||
+          previous.type === "number" || previous.type === "quantity" ||
           previous.value === ")" ||
           (previous.type === "identifier" && !Object.prototype.hasOwnProperty.call(FUNCTIONS, previous.value));
         const currentStartsValue =
-          current.type === "number" ||
+          current.type === "number" || current.type === "quantity" ||
           current.value === "(" ||
           current.type === "identifier";
 
@@ -118,122 +114,95 @@
   }
 
   function evaluate(input) {
-    if (typeof input !== "string") throw new Error("Enter an expression");
-    if (input.length > 256) throw new Error("Expression is too long");
+    if (typeof input !== "string" || !input.trim()) throw new Error("Enter an expression");
+    if (input.length > 512) throw new Error("Expression is too long");
     const tokens = tokenize(input.trim());
-    if (!tokens.length) throw new Error("Empty expression");
-
-    let position = 0;
-    let nesting = 0;
-
-    const peek = () => tokens[position];
-    const take = value => {
-      const token = tokens[position];
-      if (!token || (value !== undefined && token.value !== value)) return null;
-      position++;
-      return token;
-    };
-    const expect = value => {
-      if (!take(value)) throw new Error("Expected '" + value + "'");
-    };
-
-    function parseExpression() {
-      let value = parseTerm();
-      while (peek() && (peek().value === "+" || peek().value === "-")) {
-        const operator = take().value;
-        const right = parseTerm();
-        value = operator === "+" ? value + right : value - right;
-        if (!Number.isFinite(value)) throw new Error("Intermediate result is outside the supported numeric range");
+    if (!tokens.length) throw new Error("Enter an expression");
+    let position = 0, nesting = 0;
+    const zero=[0,0];
+    const q=(value,dimensions=zero)=>({value,dimensions});
+    const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+    const dimensionless=x=>same(x.dimensions,zero);
+    const peek=()=>tokens[position];
+    const take=value=>{const token=tokens[position];if(!token||(value!==undefined&&token.value!==value))return null;position++;return token;};
+    const expect=value=>{if(!take(value))throw new Error("Expected '"+value+"'");};
+    function parseExpression(){
+      let value=parseTerm();
+      while(peek()&&["+","-"].includes(peek().value)){
+        const op=take().value,right=parseTerm();
+        if(!same(value.dimensions,right.dimensions))throw new Error("Cannot add or subtract quantities with incompatible units.");
+        value=q(op==="+"?value.value+right.value:value.value-right.value,value.dimensions);
+        if(!Number.isFinite(value.value))throw new Error("Intermediate result is outside the supported numeric range");
       }
       return value;
     }
-
-    function parseTerm() {
-      let value = parseUnary();
-      while (peek() && ["*", "/", "%"].includes(peek().value)) {
-        const operator = take().value;
-        const right = parseUnary();
-        if ((operator === "/" || operator === "%") && right === 0) {
-          throw new Error("Cannot divide by zero");
+    function parseTerm(){
+      let value=parseUnary();
+      while(peek()&&["*","/","%"].includes(peek().value)){
+        const op=take().value,right=parseUnary();
+        if((op==="/"||op==="%")&&right.value===0)throw new Error("Cannot divide by zero");
+        if(op==="%"){
+          if(!same(value.dimensions,right.dimensions))throw new Error("Remainder requires quantities with compatible units.");
+          value=q(value.value%right.value,value.dimensions);
+        }else if(op==="*"){
+          value=q(value.value*right.value,[value.dimensions[0]+right.dimensions[0],value.dimensions[1]+right.dimensions[1]]);
+        }else{
+          value=q(value.value/right.value,[value.dimensions[0]-right.dimensions[0],value.dimensions[1]-right.dimensions[1]]);
         }
-        if (operator === "*") value *= right;
-        else if (operator === "/") value /= right;
-        else value %= right;
-        if (!Number.isFinite(value)) throw new Error("Intermediate result is outside the supported numeric range");
+        if(!Number.isFinite(value.value))throw new Error("Intermediate result is outside the supported numeric range");
       }
       return value;
     }
-
-    function parseUnary() {
-      if (take("+")) return parseUnary();
-      if (take("-")) return -parseUnary();
+    function parseUnary(){
+      if(take("+"))return parseUnary();
+      if(take("-")){const value=parseUnary();return q(-value.value,value.dimensions);}
       return parsePower();
     }
-
-    function parsePower() {
-      const base = parsePrimary();
-      if (take("^")) {
-        const result = Math.pow(base, parseUnary());
-        if (!Number.isFinite(result)) throw new Error("Power result is outside the supported numeric range");
-        return result;
+    function parsePower(){
+      const base=parsePrimary();
+      if(take("^")){
+        const exponent=parseUnary();
+        if(!dimensionless(exponent))throw new Error("An exponent must be dimensionless.");
+        if(!dimensionless(base)&&!Number.isInteger(exponent.value))throw new Error("A unit-bearing quantity requires a whole-number exponent.");
+        const result=Math.pow(base.value,exponent.value);
+        if(!Number.isFinite(result))throw new Error("Power result is outside the supported numeric range");
+        return q(result,[base.dimensions[0]*exponent.value,base.dimensions[1]*exponent.value]);
       }
       return base;
     }
-
-    function parsePrimary() {
-      const token = peek();
-      if (!token) throw new Error("Incomplete expression");
-
-      if (take("(")) {
-        nesting++;
-        if (nesting > 32) throw new Error("Expression nesting is too deep");
-        const value = parseExpression();
-        expect(")");
-        nesting--;
-        return value;
+    function parsePrimary(){
+      const token=peek();
+      if(!token)throw new Error("Incomplete expression");
+      if(take("(")){
+        nesting++;if(nesting>32)throw new Error("Expression nesting is too deep");
+        const value=parseExpression();expect(")");nesting--;return value;
       }
-
-      if (token.type === "number") {
-        position++;
-        return token.value;
+      if(token.type==="number"||token.type==="quantity"){
+        position++;return q(token.value,token.dimensions||zero);
       }
-
-      if (token.type === "identifier") {
-        position++;
-        const name = token.value;
-
-        if (Object.prototype.hasOwnProperty.call(FUNCTIONS, name)) {
-          expect("(");
-          nesting++;
-          if (nesting > 32) throw new Error("Expression nesting is too deep");
-          const argument = parseExpression();
-          expect(")");
-          nesting--;
-          const result = FUNCTIONS[name](argument);
-          if (!Number.isFinite(result)) throw new Error("Function result is outside the supported numeric range");
-          return result;
+      if(token.type==="identifier"){
+        position++;const name=token.value;
+        if(Object.prototype.hasOwnProperty.call(FUNCTIONS,name)){
+          expect("(");nesting++;if(nesting>32)throw new Error("Expression nesting is too deep");
+          const argument=parseExpression();expect(")");nesting--;
+          if(!dimensionless(argument))throw new Error("Function '"+name+"' requires a dimensionless input.");
+          const result=FUNCTIONS[name](argument.value);
+          if(!Number.isFinite(result))throw new Error("Function result is outside the supported numeric range");
+          return q(result);
         }
-
-        if (Object.prototype.hasOwnProperty.call(CONSTANTS, name)) {
-          return CONSTANTS[name];
-        }
-
-        throw new Error("Unknown name: " + name);
+        if(Object.prototype.hasOwnProperty.call(CONSTANTS,name))return q(CONSTANTS[name]);
+        throw new Error("Unknown name: "+name);
       }
-
       throw new Error("Expected a number or '('");
     }
-
-    const result = parseExpression();
-    if (position < tokens.length) {
-      const token = tokens[position];
-      if (token.value === ")") throw new Error("Unmatched closing parenthesis");
-      throw new Error("Unexpected token: " + token.value);
+    const result=parseExpression();
+    if(position<tokens.length){
+      const token=tokens[position];
+      if(token.value===")")throw new Error("Unmatched closing parenthesis");
+      throw new Error("Unexpected token: "+token.value);
     }
-    if (typeof result !== "number" || !Number.isFinite(result)) {
-      throw new Error("Result is outside the supported numeric range");
-    }
-    return result;
+    if(typeof result.value!=="number"||!Number.isFinite(result.value))throw new Error("Result is outside the supported numeric range");
+    return result.value;
   }
 
   root.ZerashExpressionParser = Object.freeze({ evaluate });
