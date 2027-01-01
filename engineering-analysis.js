@@ -22,7 +22,7 @@
   function roof(rise,run){[rise,run].forEach((v,i)=>check(v,i?"Run":"Rise"));if(rise<0||run<=0)throw new RangeError("Rise must be non-negative and run positive.");const ratio=rise/run,angle=Math.atan2(rise,run)*180/Math.PI,slope=ratio*100,rafter=Math.hypot(rise,run);[angle,slope,rafter].forEach(v=>finite(v,"Roof result"));return {angle,slope,rafter,formula:"θ = atan(rise/run); slope = rise/run × 100; rafter = √(rise² + run²)",assumptions:"Rise and horizontal run must use the same length unit. Rafter length excludes overhang, ridge/seat cuts and construction allowances."};}
   function architecture(mode,a,b,c){
     [a,b,c].forEach((v,i)=>{if(v!==undefined)check(v,["A","B","C"][i]);});
-    let value,unit,formula,assumptions;
+    let value,unit,formula,assumptions,details;
     switch(mode){
       case "pythag":if(a<0||b<0)throw new RangeError("Lengths cannot be negative.");value=Math.hypot(a,b);unit="same length unit";formula="c = √(a² + b²)";assumptions="Right-angled triangle; both legs use the same unit.";break;
       case "volume":if(a<=0||b<=0||c<=0)throw new RangeError("Dimensions must be positive.");value=a*b*c;unit="cubic input units";formula="V = length × width × depth";assumptions="Rectangular prism; all dimensions use the same unit.";break;
