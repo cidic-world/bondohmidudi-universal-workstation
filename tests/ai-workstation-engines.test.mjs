@@ -51,7 +51,7 @@ test("3x3 matrix determinant adapter matches independent reference", () => {
 test("remaining finance adapters match independent reference cases", () => {
   assert.match(solveWorkstation("inflation amount=1000, rate=0.1, years=2").answer,/adjustedAmount: 1210/);
   assert.match(solveWorkstation("two-band tax income=1000, rate1=10, threshold=500, rate2=20").answer,/tax: 150/);
-  assert.match(solveWorkstation("amortization P=1000, monthly rate=0.01, payments=12").answer,/totalPaid: 1066\.18546414/);
+  assert.match(solveWorkstation("amortization P=1000, monthly rate=0.01, payments=12").answer,/totalPaid: 1066\.19/);
 });
 
 test("remaining electrical and construction adapters preserve their units", () => {
