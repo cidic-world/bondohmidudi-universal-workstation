@@ -79,15 +79,39 @@
   <section class="zerash-ad-placement ad-slot-frame" aria-label="Advertisement"><span class="ad-slot-label">Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-9311288785864115" data-ad-slot="9599088454" data-ad-format="auto" data-full-width-responsive="true"></ins></section>
 <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
   <section class="preview" aria-labelledby="membership-title">
-    <div class="preview-head"><div><h2 id="membership-title">Your membership</h2><div class="muted">View the membership linked to your signed-in Zerash account.</div></div><span class="status" id="membership-status">Sandbox membership</span></div>
+    <div class="preview-head"><div><h2 id="membership-title">Account subscription dashboard</h2><div class="muted">Your plan and entitlements are loaded from the authenticated Zerash backend.</div></div><span class="status" id="membership-status">Connecting…</span></div>
     <div class="details">
-      <div class="detail"><span>Selected plan</span><strong id="current-plan">Free</strong></div>
-      <div class="detail"><span>Price</span><strong id="current-price">$0 / forever</strong></div>
-      <div class="detail"><span>Billing status</span><strong id="current-status">Not subscribed</strong></div>
+      <div class="detail"><span>Verified account</span><strong id="account-identity">Checking sign-in…</strong></div>
+      <div class="detail"><span>Current plan</span><strong id="current-plan">—</strong></div>
+      <div class="detail"><span>Membership status</span><strong id="current-status">Loading…</strong></div>
+      <div class="detail"><span>Plan price</span><strong id="current-price">—</strong></div>
+      <div class="detail"><span>Current period ends</span><strong id="period-end">—</strong></div>
+      <div class="detail"><span>Usage metering</span><strong id="usage-status">Checking…</strong></div>
     </div>
-    <p class="warning" id="plan-preview-selection" role="status" aria-live="polite">No preview selection yet. Choose a plan above to see a preview; this will not change your membership.</p>
-    <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Refresh membership status</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
-    <p class="warning" id="membership-message" role="status" aria-live="polite">Preview mode only. Selecting a plan does not activate a subscription or payment. Existing calculator modules remain free on every plan. Plus and Professional are proposed developer API tiers; Professional is proposed to include webhook automation. Future paid access must be verified server-side.</p>
+    <h3 style="margin:22px 0 8px">Your server-confirmed entitlements</h3>
+    <div id="entitlement-list" class="details" aria-live="polite"><div class="detail"><strong>Loading entitlements…</strong></div></div>
+    <h3 style="margin:22px 0 8px">API usage</h3>
+    <div class="details">
+      <div class="detail"><span>Requests used</span><strong id="usage-used">Not yet metered</strong></div>
+      <div class="detail"><span>Plan allowance</span><strong id="usage-limit">—</strong></div>
+      <div class="detail"><span>Reset window</span><strong id="usage-window">—</strong></div>
+    </div>
+    <p class="warning" id="usage-message">Usage figures will appear when API request metering is connected to the developer API service. No usage total is estimated in this dashboard.</p>
+    <h3 style="margin:22px 0 8px">Upgrade / downgrade preview</h3>
+    <p class="muted">Compare a proposed plan with your current backend-confirmed plan. Previewing does not change membership, create a payment request or activate features.</p>
+    <div class="manage-actions" id="plan-preview-actions">
+      <button class="btn" type="button" data-select-plan="free">Preview Free</button>
+      <button class="btn" type="button" data-select-plan="plus">Preview Plus</button>
+      <button class="btn" type="button" data-select-plan="professional">Preview Professional</button>
+    </div>
+    <div class="details" style="margin-top:16px">
+      <div class="detail"><span>Current plan</span><strong id="preview-current">—</strong></div>
+      <div class="detail"><span>Proposed plan</span><strong id="preview-target">Choose a plan</strong></div>
+      <div class="detail"><span>Change type</span><strong id="preview-direction">No preview</strong></div>
+    </div>
+    <p class="warning" id="plan-preview-selection" role="status" aria-live="polite">Choose a plan above to compare entitlements. No account changes will be made.</p>
+    <div class="manage-actions"><button class="btn" id="reset-plan" type="button">Refresh account dashboard</button><a class="btn" href="workstation.html" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Return to Workstation</a></div>
+    <p class="warning" id="membership-message" role="status" aria-live="polite">The backend is authoritative. A plan preview cannot grant paid access; future paid features must check the backend entitlement on every protected server request.</p>
   </section>
 </main>
 <footer class="page footer">© <span id="year"></span> Zerash. Innovate • Calculate • Achieve.</footer>
