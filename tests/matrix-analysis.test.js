@@ -21,3 +21,13 @@ test("matrix helpers reject malformed, non-finite and overflowing values",()=>{
  assert.throws(()=>m.det2([Number.MAX_VALUE,0,0,-2]),/numeric range|finite/);
  assert.throws(()=>m.multiply2([Number.MAX_VALUE,0,0,1],[2,0,0,1]),/numeric range|finite/);
 });
+
+test("matrix determinant identifies singular and identity matrices",()=>{
+ assert.equal(m.det2([1,2,2,4]),0);
+ assert.equal(m.det3([1,0,0,0,1,0,0,0,1]),1);
+});
+test("matrix multiplication preserves identity on either side",()=>{
+ const a=[2,3,5,7],identity=[1,0,0,1];
+ assert.deepEqual(m.multiply2(identity,a),a);
+ assert.deepEqual(m.multiply2(a,identity),a);
+});
