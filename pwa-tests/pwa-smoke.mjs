@@ -244,7 +244,7 @@ try{
  if(!/Fuel needed: 10 L.*Cost: 20/.test(await page.locator("#fuel-result").textContent()))throw new Error("Fuel calculator reference case failed.");
  await page.locator("#fuel-eff").fill("0");
  await page.locator("#fuel-btn").click();
- if(!/positive fuel efficiency/i.test(await page.locator("#fuel-result").textContent()))throw new Error("Fuel invalid-input validation failed.");
+ if(!/fuel efficiency must be positive/i.test(await page.locator("#fuel-result").textContent()))throw new Error("Fuel invalid-input validation failed.");
  await page.selectOption("#module-select","datetime");
  await page.locator("#dt-base").fill("2024-02-28");
  await page.locator("#dt-shift").fill("1");
