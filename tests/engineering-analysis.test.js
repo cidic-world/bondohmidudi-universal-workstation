@@ -100,7 +100,7 @@ test("beam estimator explicitly limits its result to a bending-moment estimate",
 });
 test("circular segment boundary angles produce finite zero-area endpoints",()=>{
  assert.equal(e.architecture("circle-seg",5,0).value,0);
- assert.ok(Math.abs(e.architecture("circle-seg",5,360).value)<1e-12);
+ assert.ok(Math.abs(e.architecture("circle-seg",5,360).value-25*Math.PI)<1e-10);
 });
 test("roof calculation preserves the input length unit",()=>{
  const x=e.roof(6,8);
