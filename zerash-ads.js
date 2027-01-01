@@ -33,7 +33,7 @@
     const mediaSource = c.mediaUrl || c.imageUrl || "";
     const media = mediaSource ? safeUrl(mediaSource) : null;
     if (!destination || (mediaSource && !media)) return false;
-    const mediaType = c.mediaType || (/\\.(mp4|webm|ogv|ogg)(?:$|[?#])/i.test(mediaSource) ? "video" : "image");
+    const mediaType = c.mediaType || (/\.(mp4|webm|ogv|ogg)(?:$|[?#])/i.test(mediaSource) ? "video" : "image");
     const now = Date.now();
     if (c.startsAt && now < Date.parse(c.startsAt)) return false;
     if (c.endsAt && now > Date.parse(c.endsAt)) return false;
