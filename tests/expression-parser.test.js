@@ -73,7 +73,7 @@ test("unit addition and subtraction require compatible physical dimensions",()=>
 test("unit multiplication division and integer powers preserve dimensional validity",()=>{
  assert.equal(evaluate("1km/500m"),2);
  assert.equal(evaluate("(2m)^2"),4);
- assert.equal(evaluate("1km*1kg+500m*1kg"),1500000);
+ assert.equal(evaluate("1km*1kg+500m*1kg"),1500);
  assert.throws(()=>evaluate("(4m)^0.5"),/whole-number exponent/);
  assert.throws(()=>evaluate("sqrt(4m)"),/dimensionless/);
 });
