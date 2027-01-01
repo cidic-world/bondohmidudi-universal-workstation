@@ -36,3 +36,12 @@ test("AI Worker fails closed when configured rate limiter errors", async () => {
   const res = await worker.fetch(makeRequest(JSON.stringify({ prompt: "hello" })), limited);
   assert.equal(res.status, 503);
 });
+
+test("AI Worker rejects origins outside the configured allowlist", async () => {
+  const res = await worker.fetch(new Request("https://worker.example/api/ask", {
+    method: "POST",
+    headers: { Origin: "https://untrusted.example", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "hello" })
+  }), env);
+  assert.equal(res.status, 403);
+});
