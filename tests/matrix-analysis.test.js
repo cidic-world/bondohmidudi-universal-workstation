@@ -31,3 +31,21 @@ test("matrix multiplication preserves identity on either side",()=>{
  assert.deepEqual(m.multiply2(identity,a),a);
  assert.deepEqual(m.multiply2(a,identity),a);
 });
+
+test("scaled determinants preserve values for mixed row magnitudes",()=>{
+ assert.equal(m.det2([1e200,0,0,1e-200]),1);
+ assert.equal(m.det3([1e200,0,0,0,1e-200,0,0,0,1]),1);
+});
+test("determinants preserve row-swap signs and detect repeated rows",()=>{
+ assert.equal(m.det2([0,1,1,0]),-1);
+ assert.equal(m.det3([1,2,3,1,2,3,4,5,6]),0);
+});
+test("scaled multiplication avoids avoidable intermediate overflow",()=>{
+ const x=m.multiply2([Number.MAX_VALUE,0,0,1],[0,0,0.5,1]);
+ assert.equal(x[0],0);assert.equal(x[3],1);assert.ok(Number.isFinite(x[2]));
+});
+test("matrix operations reject wrong dimensions",()=>{
+ assert.throws(()=>m.det3([1,2,3,4]));
+ assert.throws(()=>m.multiply2([1,2,3,4],[1,2,3]));
+ assert.equal(m.det2([1,1,1,1]),0);
+});
