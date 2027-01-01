@@ -1,0 +1,38 @@
+name: Custom domain deployment verification
+
+on:
+  workflow_run:
+    workflows: ["pages build and deployment"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-custom-domain:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the deployed source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Verify custom domain serves the exact deployed calculator files
+        env:
+          SITE: https://zerashcalculator.store
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 --max-time 45 \
+            "$SITE/workstation.html" -o /tmp/workstation.html
+          grep -q 'id="module-select"' /tmp/workstation.html
+          for file in script.js financial-analysis.js engineering-analysis.js math-core.js matrix-analysis.js expression-parser.js service-worker.js; do
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 10 --max-time 45 \
+              "$SITE/$file" -o "/tmp/$file"
+            if ! cmp --silent "$file" "/tmp/$file"; then
+              echo "Custom domain file does not match deployed revision: $file"
+              exit 1
+            fi
+          done
+          echo "Custom domain is serving workstation.html and all audited engine files from the deployed revision."
