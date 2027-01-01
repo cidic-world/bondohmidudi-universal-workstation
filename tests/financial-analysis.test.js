@@ -40,3 +40,13 @@ test("CAGR supports extreme ratios using logarithmic arithmetic",()=>{
  assert.ok(Number.isFinite(f.cagr(1e-300,1e300,2).percent));
  assert.equal(f.cagr(100,0,10).percent,-100);
 });
+
+test("break-even rejects negative variable costs and non-finite unit estimates",()=>{
+ assert.throws(()=>f.breakEven(100,20,-1),/variable cost cannot be negative/);
+ assert.throws(()=>f.breakEven(Number.MAX_VALUE,Number.MIN_VALUE,0),/numeric range/);
+});
+test("illustrative tax output remains finite for extreme inputs",()=>{
+ const x=f.illustrativeTax(Number.MAX_VALUE,100,Number.MAX_VALUE,100);
+ assert.ok(Number.isFinite(x.tax));
+ assert.ok(Number.isFinite(x.net));
+});
