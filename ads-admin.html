@@ -10,7 +10,7 @@
 </style>
 </head>
 <body><main class="shell">
-<header class="top"><a class="brand" href="/"><img src="/assets/zerash-logo.svg" alt="">ZERASH AD CONTROL ROOM</a><div class="row"><a class="btn" href="/advertise.html">Public advertising page</a><a class="btn" href="/">Website</a></div></header>
+<header class="top"><a class="brand" href="/"><img src="/assets/zerash-logo.svg" alt="">ZERASH AD CONTROL ROOM</a><div class="row"><a class="btn" href="/login.html">Sign in to Zerash</a><a class="btn" href="/advertise.html">Public advertising page</a><a class="btn" href="/">Website</a></div></header>
 
 <section id="app">
 <div class="top"><div><h1>Advertising dashboard</h1><p id="who" class="muted">Control room interface</p></div><button id="refresh-dashboard" class="btn" type="button">↻ Refresh data</button></div>
@@ -36,7 +36,7 @@
 <div class="field"><label for="ends">Ends (optional)</label><input id="ends" type="datetime-local"></div>
 <div class="field span2"><label for="campaign-notes">Internal notes</label><textarea id="campaign-notes" maxlength="1000"></textarea></div>
 <div class="row span2"><button class="btn primary" type="submit">Save campaign</button><button id="cancel-campaign" class="btn" type="button">Cancel</button></div>
-</form><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Placement</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody id="campaign-rows"></tbody></table></div></section>
+</form><div class="table-wrap"><table><thead><tr><th>Campaign</th><th>Creative</th><th>Placement</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody id="campaign-rows"></tbody></table></div></section>
 <section id="tab-quotes" class="section panel" hidden><div class="top"><div><h2>Quotation manager</h2><p class="muted">Prepare and track sponsor advertising quotations.</p></div><button id="new-quote" class="btn primary">＋ New quotation</button></div>
 <form id="quote-form" class="form-grid" hidden><input id="quote-id" type="hidden">
 <div class="field"><label for="client-name">Client / business name</label><input id="client-name" required maxlength="120"></div><div class="field"><label for="client-email">Contact email</label><input id="client-email" type="email" required maxlength="254"></div>
