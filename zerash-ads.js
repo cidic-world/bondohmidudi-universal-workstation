@@ -105,7 +105,13 @@
     // A scheduled, active Zerash campaign takes priority in its matching banner.
     // Hide the AdSense creative in this same frame to prevent overlapping adverts.
     ins.style.display = "none";
-    const campaign = eligible[Math.floor(Math.random() * eligible.length)];
+    const rotationKey = "zerash.directAds.rotation." + placement;
+    let rotation = 0;
+    try {
+      rotation = Number(localStorage.getItem(rotationKey)) || 0;
+      localStorage.setItem(rotationKey, String((rotation + 1) % eligible.length));
+    } catch (_) {}
+    const campaign = eligible[rotation % eligible.length];
     renderFallback(frame, campaign);
   }
   async function init() {
