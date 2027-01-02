@@ -18,7 +18,7 @@ Firestore rules enforce the same check on every campaign and quotation operation
 6. Copy the account's Firebase **UID** from the Authentication users table.
 7. In Firestore Data, create collection `admins`, then create a document whose document ID is exactly that UID.
 8. Add a boolean field `enabled` with value `true`. Do not create this document from the browser dashboard.
-9. Sign in at `https://zerashcalculator.store/ads-admin.html`.
+9. Sign in through `https://zerashcalculator.store/login.html` using the approved Zerash account, then return to `https://zerashcalculator.store/ads-admin.html`. The dashboard intentionally has no separate login form and uses the existing Firebase session.
 
 To approve another administrator, create their Firebase Authentication account, verify their email, then manually create `admins/{their UID}` with `enabled: true`. To revoke access, delete that admin document or set `enabled: false`.
 
@@ -34,7 +34,7 @@ To approve another administrator, create their Firebase Authentication account, 
 ## Important notes
 
 - Google AdSense remains unchanged and is not controlled by this dashboard.
-- Direct ads are served only when an AdSense slot reports `data-ad-status="unfilled"`.
+- An active, scheduled Zerash campaign targeting a banner takes priority and is rendered directly in that homepage or workstation banner. The AdSense creative in that same slot is hidden while the Zerash campaign is displayed. If no eligible Zerash campaign exists, the AdSense slot remains available.
 - The current local direct-ad counters are browser-local diagnostics, not central billing-grade analytics. Google revenue and official impressions/clicks remain in AdSense.
 - Do not store payment card details, passwords, service-account keys or other secrets in campaign or quotation documents.
 - Approve only suitable, lawful, age-appropriate advertiser campaigns. Review the destination and creative before activating.
