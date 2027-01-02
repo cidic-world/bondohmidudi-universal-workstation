@@ -98,24 +98,15 @@
     const frame = ins.closest(".ad-slot-frame");
     if (!frame || frame.dataset.zerashFallbackReady === "1") return;
     frame.dataset.zerashFallbackReady = "1";
-    let decided = false;
-    const show = () => {
-      if (decided) return;
-      decided = true;
-      const placement = frame.dataset.zerashPlacement || "default";
-      const eligible = campaigns.filter(c => c.placements?.includes(placement));
-      if (eligible.length) renderFallback(frame, eligible[Math.floor(Math.random() * eligible.length)]);
-    };
-    const observer = new MutationObserver(() => {
-      const status = ins.getAttribute("data-ad-status");
-      if (status === "unfilled") { observer.disconnect(); show(); }
-      if (status === "filled") { observer.disconnect(); decided = true; track("google-slot"); }
-    });
-    observer.observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
-    const status = ins.getAttribute("data-ad-status");
-    if (status === "unfilled") { observer.disconnect(); show(); }
-    else if (status === "filled") { observer.disconnect(); decided = true; track("google-slot"); }
-    // No fallback on timeout: only Google's explicit unfilled signal prevents overlap/double serving.
+    const placement = frame.dataset.zerashPlacement || "default";
+    const eligible = campaigns.filter(c => c.placements?.includes(placement));
+    if (!eligible.length) return; // Keep AdSense available when no Zerash campaign targets this slot.
+
+    // A scheduled, active Zerash campaign takes priority in its matching banner.
+    // Hide the AdSense creative in this same frame to prevent overlapping adverts.
+    ins.style.display = "none";
+    const campaign = eligible[Math.floor(Math.random() * eligible.length)];
+    renderFallback(frame, campaign);
   }
   async function init() {
     const slots = [...document.querySelectorAll(".ad-slot-frame ins.adsbygoogle")];
