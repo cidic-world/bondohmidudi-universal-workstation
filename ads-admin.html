@@ -13,7 +13,7 @@
 <header class="top"><a class="brand" href="/"><img src="/assets/zerash-logo.svg" alt="">ZERASH AD CONTROL ROOM</a><div class="row"><a class="btn" href="/advertise.html">Public advertising page</a><a class="btn" href="/">Website</a></div></header>
 
 <section id="app">
-<div class="top"><div><h1>Advertising dashboard</h1><p id="who" class="muted">Control room interface</p></div></div>
+<div class="top"><div><h1>Advertising dashboard</h1><p id="who" class="muted">Control room interface</p></div><button id="refresh-dashboard" class="btn" type="button">↻ Refresh data</button></div>
 <div id="app-message" class="notice" role="status"></div>
 <div class="grid"><div class="stat"><span class="muted">Active campaigns</span><strong id="stat-active">0</strong></div><div class="stat"><span class="muted">Campaign records</span><strong id="stat-campaigns">0</strong></div><div class="stat"><span class="muted">Open quotations</span><strong id="stat-quotes">0</strong></div></div>
 <nav class="tabs" aria-label="Dashboard sections"><button class="btn tab" data-tab="campaigns" aria-selected="true">Campaigns & adverts</button><button class="btn tab" data-tab="quotes" aria-selected="false">Quotations</button><button class="btn tab" data-tab="reports" aria-selected="false">Reports</button></nav>
@@ -26,6 +26,7 @@
 <div class="field"><label for="destination">Destination URL (HTTPS only)</label><input id="destination" type="url" placeholder="https://example.com" required></div>
 <div class="field"><label for="media-url">Creative URL (optional, HTTPS image or video)</label><input id="media-url" type="url" placeholder="https://example.com/banner.jpg or video.mp4"></div>
 <div class="field"><label for="media-file">Or upload image / video manually</label><input id="media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg"><span class="muted small">Images up to 8 MB; videos up to 50 MB. Uploads are stored in Firebase Storage.</span></div>
+<div class="field"><label for="media-type">Creative format</label><select id="media-type"><option value="auto">Detect from URL / upload</option><option value="image">Image</option><option value="video">Video</option></select></div>
 <div class="field"><label for="image-alt">Creative description (alt text)</label><input id="image-alt" maxlength="120"></div>
 <div class="field span2"><div id="media-preview" class="muted small" aria-live="polite">No creative selected. A URL or uploaded file is optional.</div></div>
 <div class="field"><label for="cta">Call to action</label><input id="cta" value="Learn more →" maxlength="35"></div>
